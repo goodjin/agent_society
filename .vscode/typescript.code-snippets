@@ -1,0 +1,182 @@
+{
+  "TypeScript Interface": {
+    "prefix": "ts-interface",
+    "description": "Create a TypeScript interface",
+    "body": [
+      "interface ${1:Name} {",
+      "\t${2:property}: ${3:type};",
+      "}"
+    ]
+  },
+  "TypeScript Type": {
+    "prefix": "ts-type",
+    "description": "Create a TypeScript type",
+    "body": [
+      "type ${1:Name} = ${2:type};"
+    ]
+  },
+  "Async Function": {
+    "prefix": "ts-async",
+    "description": "Create an async function",
+    "body": [
+      "async function ${1:name}(${2:params}): ${3:Promise<ReturnType>} {",
+      "\t${4:// implementation}",
+      "}"
+    ]
+  },
+  "Arrow Function": {
+    "prefix": "ts-arrow",
+    "description": "Create an arrow function",
+    "body": [
+      "const ${1:name} = (${2:params}): ${3:ReturnType} => {",
+      "\t${4:// implementation}",
+      "};"
+    ]
+  },
+  "Class Definition": {
+    "prefix": "ts-class",
+    "description": "Create a TypeScript class",
+    "body": [
+      "class ${1:ClassName} {",
+      "\tconstructor(${2:params}) {",
+      "\t\t${3:// initialization}",
+      "\t}",
+      "",
+      "\t${4:methods}",
+      "}"
+    ]
+  },
+  "Try-Catch Block": {
+    "prefix": "ts-trycatch",
+    "description": "Create a try-catch block",
+    "body": [
+      "try {",
+      "\t${1:// code that may throw}",
+      "} catch (error) {",
+      "\tconsole.error('${2:Error}:', error);",
+      "\t${3:// handle error}",
+      "}"
+    ]
+  },
+  "Console Log": {
+    "prefix": "ts-log",
+    "description": "Create a console.log statement",
+    "body": [
+      "console.log('${1:message}', ${2:variable});"
+    ]
+  },
+  "Console Error": {
+    "prefix": "ts-error",
+    "description": "Create a console.error statement",
+    "body": [
+      "console.error('${1:message}', ${2:error});"
+    ]
+  },
+  "Import Statement": {
+    "prefix": "ts-import",
+    "description": "Create an import statement",
+    "body": [
+      "import { ${1:imports} } from '${2:module}';"
+    ]
+  },
+  "Export Statement": {
+    "prefix": "ts-export",
+    "description": "Create an export statement",
+    "body": [
+      "export { ${1:exports} };"
+    ]
+  },
+  "JSDoc Comment": {
+    "prefix": "ts-jsdoc",
+    "description": "Create a JSDoc comment",
+    "body": [
+      "/**",
+      " * ${1:Description}",
+      " * @param {${2:type}} ${3:param} - ${4:description}",
+      " * @returns {${5:type}} ${6:description}",
+      " */"
+    ]
+  },
+  "Enum Definition": {
+    "prefix": "ts-enum",
+    "description": "Create a TypeScript enum",
+    "body": [
+      "enum ${1:EnumName} {",
+      "\t${2:Key} = '${3:value}',",
+      "}"
+    ]
+  },
+  "Generic Function": {
+    "prefix": "ts-generic",
+    "description": "Create a generic function",
+    "body": [
+      "function ${1:name}<${2:T}>({3:param}: ${2:T}): ${4:ReturnType} {",
+      "\t${5:// implementation}",
+      "}"
+    ]
+  },
+  "Map Method": {
+    "prefix": "ts-map",
+    "description": "Create a map method",
+    "body": [
+      "${1:array}.map((${2:item}) => {",
+      "\t${3:// transformation}",
+      "})"
+    ]
+  },
+  "Filter Method": {
+    "prefix": "ts-filter",
+    "description": "Create a filter method",
+    "body": [
+      "${1:array}.filter((${2:item}) => {",
+      "\t${3:// condition}",
+      "})"
+    ]
+  },
+  "Reduce Method": {
+    "prefix": "ts-reduce",
+    "description": "Create a reduce method",
+    "body": [
+      "${1:array}.reduce((${2:acc}, ${3:item}) => {",
+      "\t${4:// reduction}",
+      "}, ${5:initialValue})"
+    ]
+  },
+  "Promise Wrapper": {
+    "prefix": "ts-promise",
+    "description": "Create a Promise wrapper",
+    "body": [
+      "new Promise<${1:Type}>((resolve, reject) => {",
+      "\t${2:// async operation}",
+      "})"
+    ]
+  },
+  "Object Destructuring": {
+    "prefix": "ts-destructure",
+    "description": "Create object destructuring",
+    "body": [
+      "const { ${1:property1}, ${2:property2} } = ${3:object};"
+    ]
+  },
+  "Array Destructuring": {
+    "prefix": "ts-array-destructure",
+    "description": "Create array destructuring",
+    "body": [
+      "const [${1:item1}, ${2:item2}] = ${3:array};"
+    ]
+  },
+  "Nullish Coalescing": {
+    "prefix": "ts-nullish",
+    "description": "Create nullish coalescing operator",
+    "body": [
+      "${1:value} ?? ${2:defaultValue}"
+    ]
+  },
+  "Optional Chaining": {
+    "prefix": "ts-optional",
+    "description": "Create optional chaining",
+    "body": [
+      "${1:object}?.${2:property}"
+    ]
+  }
+}

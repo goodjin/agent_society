@@ -1,0 +1,10 @@
+{
+  "mission_id": "runtime-reliability-milestones",
+  "status": "completed",
+  "created_at": "2026-07-04T05:18:00Z",
+  "updated_at": "2026-07-04T06:28:53Z",
+  "objective": "推进运行可靠性与安全边界路线，当前完成 M3 任务恢复与断点续跑。",
+  "source_doc": "docs/features/2026-07-04-m3-task-recovery-resume-plan.md",
+  "last_specialist": "task-executor-work",
+  "last_output": "M3 task recovery resume review completed: fcdf32d fixes checkpoint summary leakage, recovery notifications and /api/tasks/recovery/status expose only safe recovery metadata, and verification passed except the existing TS5101/baseUrl type-check baseline."
+}

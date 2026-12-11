@@ -1,0 +1,7 @@
+{
+  "name": "custom_tools",
+  "version": "1.0.0",
+  "description": "动态自定义工具模块",
+  "main": "index.js",
+  "enabled": true
+}

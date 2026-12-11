@@ -1,0 +1,568 @@
+import { createNoopModuleLogger } from "../../utils/logger/logger.js";
+import { createHash } from "crypto";
+
+/**
+ * 默认的模型选择提示词模板
+ */
+const DEFAULT_PROMPT_TEMPLATE = `你是一个模型选择助手。根据角色职责描述，从可用的大模型服务中选择最合适的一个。
+
+## 角色提示词
+{{ROLE_PROMPT}}
+
+## 可用的大模型服务
+{{SERVICES_LIST}}
+
+## 任务
+分析角色提示词的职责要求，选择最匹配的大模型服务。
+
+## 输出格式
+请以 JSON 格式输出选择结果：
+\`\`\`json
+{
+  "serviceId": "选中的服务ID",
+  "reason": "选择该服务的原因"
+}
+\`\`\`
+
+如果没有合适的服务，serviceId 设为 null。`;
+
+/**
+ * 规则匹配模式：关键词到能力标签的映射
+ */
+const RULE_PATTERNS = {
+  // 编程相关
+  code: {
+    keywords: ["代码", "编程", "程序", "开发", "函数", "算法", "debug", "调试", "code", "programming", "developer", "software"],
+    capabilityTags: ["编程", "代码", "programming", "code"],
+    fallbackTags: ["通用", "general"]
+  },
+  // 写作相关
+  writing: {
+    keywords: ["写作", "文章", "文案", "内容", "创作", "writer", "author", "writing", "content"],
+    capabilityTags: ["写作", "文本", "writing", "text"],
+    fallbackTags: ["通用", "general"]
+  },
+  // 数据分析
+  analysis: {
+    keywords: ["分析", "数据", "统计", "报表", "图表", "analysis", "data", "analytics", "statistics"],
+    capabilityTags: ["分析", "数据", "analysis", "data"],
+    fallbackTags: ["通用", "general"]
+  },
+  // 图像处理
+  image: {
+    keywords: ["图像", "图片", "视觉", "绘图", "image", "vision", "picture", "visual"],
+    capabilityTags: ["图像", "视觉", "image", "vision"],
+    fallbackTags: ["多模态", "multimodal", "通用", "general"]
+  },
+  // 翻译
+  translation: {
+    keywords: ["翻译", "translation", "translate", "语言", "language"],
+    capabilityTags: ["翻译", "translation", "语言", "language"],
+    fallbackTags: ["通用", "general"]
+  }
+};
+
+/**
+ * 模型选择器：根据角色提示词选择合适的大模型服务
+ * 支持三种模式：
+ * 1. rule-based: 基于关键词规则快速选择
+ * 2. llm-based: 使用 LLM 进行智能选择
+ * 3. hybrid: 混合模式（默认），优先规则，复杂场景使用 LLM
+ */
+export class ModelSelector {
+  /**
+   * @param {{
+   *   llmClient: object,
+   *   serviceRegistry: object,
+   *   promptTemplate?: string,
+   *   logger?: object,
+   *   mode?: 'rule-based' | 'llm-based' | 'hybrid',
+   *   enableCache?: boolean,
+   *   cacheSize?: number,
+   *   cacheTTL?: number,
+   *   similarityThreshold?: number
+   * }} options
+   */
+  constructor(options) {
+    this.llmClient = options.llmClient;
+    this.serviceRegistry = options.serviceRegistry;
+    this.promptTemplate = options.promptTemplate ?? DEFAULT_PROMPT_TEMPLATE;
+    this.log = options.logger ?? createNoopModuleLogger();
+
+    // 配置优化模式
+    this.mode = options.mode ?? "hybrid";
+    this.enableCache = options.enableCache ?? true;
+    this.cacheSize = options.cacheSize ?? 100;
+    this.cacheTTL = options.cacheTTL ?? 3600000; // 1小时
+    this.similarityThreshold = options.similarityThreshold ?? 0.85;
+
+    // 跟踪 LLM 是否被调用（用于测试）
+    this._llmCallCount = 0;
+
+    // 缓存存储
+    this._cache = new Map();
+    this._cacheTimestamps = new Map();
+
+    // 统计信息
+    this._stats = {
+      cacheHits: 0,
+      cacheMisses: 0,
+      ruleBasedSelections: 0,
+      llmBasedSelections: 0,
+      totalSelections: 0
+    };
+  }
+
+  /**
+   * 根据角色提示词选择合适的模型服务
+   * @param {string} rolePrompt - 角色提示词
+   * @returns {Promise<{serviceId: string | null, reason: string}>}
+   */
+  async selectService(rolePrompt) {
+    this._stats.totalSelections++;
+
+    // 如果服务注册表为空，跳过选择流程
+    if (!this.serviceRegistry.hasServices()) {
+      void this.log.info("服务注册表为空，跳过模型选择", { rolePrompt: rolePrompt?.substring(0, 100) });
+      return { serviceId: null, reason: "服务注册表为空" };
+    }
+
+    const services = this.serviceRegistry.getServices();
+
+    // 1. 尝试从缓存获取
+    if (this.enableCache) {
+      const cached = this._getFromCache(rolePrompt, services);
+      if (cached) {
+        this._stats.cacheHits++;
+        void this.log.debug("从缓存获取模型选择结果", {
+          selectedServiceId: cached.serviceId,
+          reason: cached.reason
+        });
+        return cached;
+      }
+      this._stats.cacheMisses++;
+    }
+
+    // 2. 根据模式选择模型
+    let result;
+    if (this.mode === "rule-based") {
+      result = this._selectByRules(rolePrompt, services);
+    } else if (this.mode === "llm-based") {
+      result = await this._selectByLLM(rolePrompt, services);
+    } else {
+      // hybrid 模式
+      result = this._selectByHybrid(rolePrompt, services);
+    }
+
+    // 3. 缓存结果
+    if (this.enableCache && result.serviceId !== null) {
+      this._addToCache(rolePrompt, result, services);
+    }
+
+    return result;
+  }
+
+  /**
+   * 使用 LLM 进行模型选择
+   * @param {string} rolePrompt - 角色提示词
+   * @param {Array} services - 可用服务列表
+   * @returns {Promise<{serviceId: string | null, reason: string}>}
+   */
+  async _selectByLLM(rolePrompt, services) {
+    const prompt = this._buildSelectionPrompt(rolePrompt, services);
+
+    try {
+      void this.log.debug("开始 LLM 模型选择", {
+        rolePromptLength: rolePrompt?.length ?? 0,
+        availableServices: services.length
+      });
+
+      this._llmCallCount++;
+      this._stats.llmBasedSelections++;
+
+      const response = await this.llmClient.chat({
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.1 // 使用较低温度以获得更确定的结果
+      });
+
+      const content = response?.content ?? "";
+      const result = this._parseSelectionResult(content, services);
+
+      void this.log.info("LLM 模型选择完成", {
+        selectedServiceId: result.serviceId,
+        reason: result.reason
+      });
+
+      return result;
+
+    } catch (err) {
+      const errorMessage = err?.message ?? String(err);
+      void this.log.error("LLM 模型选择过程发生异常", {
+        error: errorMessage,
+        rolePromptLength: rolePrompt?.length ?? 0
+      });
+      return { serviceId: null, reason: `选择过程异常: ${errorMessage}` };
+    }
+  }
+
+  /**
+   * 基于规则进行模型选择（内部方法，不增加统计）
+   * @param {string} rolePrompt - 角色提示词
+   * @param {Array} services - 可用服务列表
+   * @returns {{serviceId: string | null, reason: string}}
+   */
+  _selectByRulesInternal(rolePrompt, services) {
+
+    const matchedPattern = this._matchPattern(rolePrompt);
+    if (!matchedPattern) {
+      void this.log.debug("规则未匹配，返回第一个服务");
+      const firstService = services[0];
+      return {
+        serviceId: firstService?.id ?? null,
+        reason: "规则未匹配，使用默认服务"
+      };
+    }
+
+    // 查找具有匹配能力标签的服务
+    const matchedService = services.find(service =>
+      service.capabilityTags &&
+      service.capabilityTags.some(tag =>
+        matchedPattern.capabilityTags.some(patternTag =>
+          tag.toLowerCase().includes(patternTag.toLowerCase()) ||
+          patternTag.toLowerCase().includes(tag.toLowerCase())
+        )
+      )
+    );
+
+    if (matchedService) {
+      void this.log.info("规则匹配成功", {
+        matchedTags: matchedPattern.capabilityTags,
+        selectedServiceId: matchedService.id
+      });
+
+      return {
+        serviceId: matchedService.id,
+        reason: `规则匹配: 检测到关键词 [${matchedPattern.keywords.slice(0, 3).join(", ")}]`
+      };
+    }
+
+    // 如果没有直接匹配，尝试 fallback 标签
+    const fallbackService = services.find(service =>
+      service.capabilityTags &&
+      service.capabilityTags.some(tag =>
+        matchedPattern.fallbackTags.some(patternTag =>
+          tag.toLowerCase().includes(patternTag.toLowerCase()) ||
+          patternTag.toLowerCase().includes(tag.toLowerCase())
+        )
+      )
+    );
+
+    if (fallbackService) {
+      void this.log.info("使用 fallback 标签匹配", {
+        fallbackTags: matchedPattern.fallbackTags,
+        selectedServiceId: fallbackService.id
+      });
+
+      return {
+        serviceId: fallbackService.id,
+        reason: `规则匹配 (fallback): 检测到关键词 [${matchedPattern.keywords.slice(0, 3).join(", ")}]`
+      };
+    }
+
+    // 最后返回第一个服务
+    const firstService = services[0];
+    void this.log.debug("规则未找到合适服务，使用默认服务");
+    return {
+      serviceId: firstService?.id ?? null,
+      reason: "规则未找到合适服务，使用默认服务"
+    };
+  }
+
+  /**
+   * 基于规则进行模型选择（公共方法，增加统计）
+   * @param {string} rolePrompt - 角色提示词
+   * @param {Array} services - 可用服务列表
+   * @returns {{serviceId: string | null, reason: string}}
+   */
+  _selectByRules(rolePrompt, services) {
+    this._stats.ruleBasedSelections++;
+    return this._selectByRulesInternal(rolePrompt, services);
+  }
+
+  /**
+   * 混合模式：优先使用规则，复杂场景使用 LLM
+   * @param {string} rolePrompt - 角色提示词
+   * @param {Array} services - 可用服务列表
+   * @returns {Promise<{serviceId: string | null, reason: string}>}
+   */
+  async _selectByHybrid(rolePrompt, services) {
+    // 如果只有一个服务，直接返回
+    if (services.length === 1) {
+      void this.log.debug("只有一个可用服务，无需选择");
+      return {
+        serviceId: services[0].id,
+        reason: "只有一个可用服务"
+      };
+    }
+
+    // 尝试规则匹配
+    const pattern = this._matchPattern(rolePrompt);
+
+    // 如果规则匹配度高，使用规则选择
+    if (pattern && this._isSimpleScenario(rolePrompt, pattern)) {
+      this._stats.ruleBasedSelections++;
+      const result = this._selectByRulesInternal(rolePrompt, services);
+      void this.log.info("混合模式：使用规则选择", {
+        reason: result.reason
+      });
+      return result;
+    }
+
+    // 复杂场景使用 LLM
+    void this.log.debug("混合模式：使用 LLM 选择（复杂场景）", {
+      hasPattern: !!pattern,
+      rolePromptLength: rolePrompt?.length ?? 0
+    });
+
+    return await this._selectByLLM(rolePrompt, services);
+  }
+
+  /**
+   * 匹配关键词模式
+   * @param {string} rolePrompt - 角色提示词
+   * @returns {object|null} 匹配的模式
+   */
+  _matchPattern(rolePrompt) {
+    if (!rolePrompt || typeof rolePrompt !== "string") {
+      return null;
+    }
+
+    const lowerPrompt = rolePrompt.toLowerCase();
+
+    // 遍历所有规则模式
+    for (const [category, pattern] of Object.entries(RULE_PATTERNS)) {
+      const matchedKeywords = pattern.keywords.filter(keyword =>
+        lowerPrompt.includes(keyword.toLowerCase())
+      );
+
+      // 如果至少匹配 2 个关键词，认为该模式匹配
+      if (matchedKeywords.length >= 2) {
+        return {
+          category,
+          ...pattern,
+          matchedKeywords
+        };
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * 判断是否为简单场景（适合规则选择）
+   * @param {string} rolePrompt - 角色提示词
+   * @param {object} pattern - 匹配的模式
+   * @returns {boolean}
+   */
+  _isSimpleScenario(rolePrompt, pattern) {
+    // 角色提示词较短（<500字符）且匹配关键词数量多
+    const isShort = rolePrompt && rolePrompt.length < 500;
+    const hasStrongMatch = pattern.matchedKeywords && pattern.matchedKeywords.length >= 3;
+
+    return isShort && hasStrongMatch;
+  }
+
+  /**
+   * 从缓存获取结果
+   * @param {string} rolePrompt - 角色提示词
+   * @param {Array} services - 可用服务列表
+   * @returns {{serviceId: string | null, reason: string}|null}
+   */
+  _getFromCache(rolePrompt, services) {
+    const cacheKey = this._generateCacheKey(rolePrompt, services);
+    const cached = this._cache.get(cacheKey);
+
+    if (!cached) {
+      return null;
+    }
+
+    // 检查缓存是否过期
+    const timestamp = this._cacheTimestamps.get(cacheKey);
+    if (timestamp && Date.now() - timestamp > this.cacheTTL) {
+      this._cache.delete(cacheKey);
+      this._cacheTimestamps.delete(cacheKey);
+      return null;
+    }
+
+    return cached;
+  }
+
+  /**
+   * 添加结果到缓存
+   * @param {string} rolePrompt - 角色提示词
+   * @param {{serviceId: string | null, reason: string}} result - 选择结果
+   * @param {Array} services - 可用服务列表
+   */
+  _addToCache(rolePrompt, result, services) {
+    const cacheKey = this._generateCacheKey(rolePrompt, services);
+
+    // 如果缓存已满，删除最旧的条目
+    if (this._cache.size >= this.cacheSize) {
+      const oldestKey = this._cache.keys().next().value;
+      if (oldestKey) {
+        this._cache.delete(oldestKey);
+        this._cacheTimestamps.delete(oldestKey);
+      }
+    }
+
+    this._cache.set(cacheKey, result);
+    this._cacheTimestamps.set(cacheKey, Date.now());
+  }
+
+  /**
+   * 生成缓存键
+   * @param {string} rolePrompt - 角色提示词
+   * @param {Array} services - 可用服务列表
+   * @returns {string}
+   */
+  _generateCacheKey(rolePrompt, services) {
+    // 使用角色提示词和可用服务 ID 列表生成唯一键
+    const serviceIds = services.map(s => s.id).sort().join(",");
+    const content = `${rolePrompt || ""}|${serviceIds}`;
+    return createHash("md5").update(content).digest("hex");
+  }
+
+  /**
+   * 构建选择提示词
+   * @param {string} rolePrompt - 角色提示词
+   * @param {Array<{id: string, name: string, capabilityTags: string[], description: string}>} services - 可用服务列表
+   * @returns {string}
+   */
+  _buildSelectionPrompt(rolePrompt, services) {
+    // 构建服务列表文本
+    const servicesList = services.map((s, i) => {
+      const tags = s.capabilityTags.join(", ");
+      return `${i + 1}. ID: ${s.id}\n   名称: ${s.name}\n   能力标签: ${tags}\n   描述: ${s.description}`;
+    }).join("\n\n");
+
+    // 替换模板占位符
+    let prompt = this.promptTemplate;
+    prompt = prompt.replace("{{ROLE_PROMPT}}", rolePrompt ?? "");
+    prompt = prompt.replace("{{SERVICES_LIST}}", servicesList);
+
+    return prompt;
+  }
+
+  /**
+   * 解析 LLM 返回的选择结果
+   * @param {string} response - LLM 响应内容
+   * @param {Array<{id: string}>} services - 可用服务列表
+   * @returns {{serviceId: string | null, reason: string}}
+   */
+  _parseSelectionResult(response, services) {
+    if (!response || typeof response !== "string") {
+      void this.log.warn("LLM 响应为空或无效");
+      return { serviceId: null, reason: "LLM 响应为空" };
+    }
+
+    try {
+      // 尝试从响应中提取 JSON
+      let jsonStr = response;
+      
+      // 如果响应包含 markdown 代码块，提取其中的 JSON
+      const jsonMatch = response.match(/```(?:json)?\s*([\s\S]*?)```/);
+      if (jsonMatch) {
+        jsonStr = jsonMatch[1].trim();
+      } else {
+        // 尝试找到 JSON 对象
+        const objectMatch = response.match(/\{[\s\S]*\}/);
+        if (objectMatch) {
+          jsonStr = objectMatch[0];
+        }
+      }
+
+      const parsed = JSON.parse(jsonStr);
+      const serviceId = parsed.serviceId ?? null;
+      const reason = parsed.reason ?? "未提供原因";
+
+      // 验证 serviceId 是否有效
+      if (serviceId !== null) {
+        const validIds = services.map(s => s.id);
+        if (!validIds.includes(serviceId)) {
+          void this.log.warn("LLM 返回的服务 ID 无效", {
+            returnedId: serviceId,
+            validIds
+          });
+          return { serviceId: null, reason: `无效的服务 ID: ${serviceId}` };
+        }
+      }
+
+      return { serviceId, reason };
+
+    } catch (parseErr) {
+      void this.log.warn("解析 LLM 响应失败", {
+        error: parseErr.message,
+        responsePreview: response.substring(0, 200)
+      });
+      return { serviceId: null, reason: `解析响应失败: ${parseErr.message}` };
+    }
+  }
+
+  /**
+   * 获取 LLM 调用次数（用于测试）
+   * @returns {number}
+   */
+  getLlmCallCount() {
+    return this._llmCallCount;
+  }
+
+  /**
+   * 重置 LLM 调用计数（用于测试）
+   */
+  resetLlmCallCount() {
+    this._llmCallCount = 0;
+  }
+
+  /**
+   * 获取统计信息
+   * @returns {{cacheHits: number, cacheMisses: number, ruleBasedSelections: number, llmBasedSelections: number, totalSelections: number, cacheHitRate: number}}
+   */
+  getStats() {
+    const totalRequests = this._stats.cacheHits + this._stats.cacheMisses;
+    const cacheHitRate = totalRequests > 0 ? (this._stats.cacheHits / totalRequests) : 0;
+
+    return {
+      ...this._stats,
+      cacheHitRate: Math.round(cacheHitRate * 10000) / 100 // 保留两位小数
+    };
+  }
+
+  /**
+   * 重置统计信息
+   */
+  resetStats() {
+    this._stats = {
+      cacheHits: 0,
+      cacheMisses: 0,
+      ruleBasedSelections: 0,
+      llmBasedSelections: 0,
+      totalSelections: 0
+    };
+  }
+
+  /**
+   * 清空缓存
+   */
+  clearCache() {
+    this._cache.clear();
+    this._cacheTimestamps.clear();
+  }
+
+  /**
+   * 获取缓存大小
+   * @returns {number}
+   */
+  getCacheSize() {
+    return this._cache.size;
+  }
+}

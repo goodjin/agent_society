@@ -1,0 +1,34 @@
+{
+  "watch": [
+    "src",
+    "config",
+    "start.js"
+  ],
+  "ext": "js,ts,json",
+  "ignore": [
+    "node_modules",
+    "logs",
+    "data",
+    "workspaces",
+    "test",
+    "dist",
+    "*.test.js",
+    "*.test.ts",
+    ".git"
+  ],
+  "execMap": {
+    "js": "node",
+    "ts": "node --loader ts-node/esm"
+  },
+  "env": {
+    "NODE_ENV": "development",
+    "PORT": "8080",
+    "LOG_LEVEL": "debug",
+    "LOG_CONSOLE": "true",
+    "HOT_RELOAD": "true"
+  },
+  "verbose": true,
+  "legacyWatch": false,
+  "delay": "1000",
+  "exec": "node start.js"
+}

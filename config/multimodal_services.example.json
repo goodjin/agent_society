@@ -1,0 +1,74 @@
+{
+  "_comment": [
+    "多模态服务用户配置示例",
+    "将此文件复制到 ~/.agent-society/multimodal_services.json 并填入你的 API Key",
+    "注意：不要将包含真实 API Key 的配置文件提交到 Git"
+  ],
+  "version": "1.0",
+  "services": [
+    {
+      "id": "bigmodel-cogview-4",
+      "weight": 100,
+      "apiKey": "在这里填入你的智谱AI API Key"
+    },
+    {
+      "id": "bigmodel-glm-4v-flash",
+      "weight": 100,
+      "apiKey": "在这里填入你的智谱AI API Key"
+    },
+    {
+      "id": "bigmodel-cogvideox-3",
+      "weight": 100,
+      "apiKey": "在这里填入你的智谱AI API Key"
+    },
+    {
+      "id": "minimaxi-txt2img-v1",
+      "weight": 50,
+      "apiKey": "与 LLM 相同的 MiniMax API Key（https://api.minimaxi.com/v1）",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "groupId": ""
+    },
+    {
+      "id": "minimaxi-img2img-v1",
+      "weight": 50,
+      "apiKey": "与 LLM 相同的 MiniMax API Key",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "groupId": ""
+    },
+    {
+      "id": "minimaxi-image-understanding",
+      "weight": 50,
+      "apiKey": "与 LLM 相同的 MiniMax API Key",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "groupId": ""
+    },
+    {
+      "id": "minimaxi-txt2vid-v1",
+      "weight": 50,
+      "apiKey": "与 LLM 相同的 MiniMax API Key",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "groupId": ""
+    },
+    {
+      "id": "minimaxi-img2vid-v1",
+      "weight": 50,
+      "apiKey": "与 LLM 相同的 MiniMax API Key",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "groupId": ""
+    },
+    {
+      "id": "minimaxi-vid-understanding",
+      "weight": 50,
+      "apiKey": "与 LLM 相同的 MiniMax API Key",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "groupId": ""
+    },
+    {
+      "id": "minimaxi-tts-v1",
+      "weight": 50,
+      "apiKey": "与 LLM 相同的 MiniMax API Key",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "groupId": ""
+    }
+  ]
+}

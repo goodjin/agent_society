@@ -1,0 +1,1 @@
+import{r as a,j as e}from"./react-vendor-DTc7ymD2.js";const s=a.memo(({children:a,className:s="",title:r,onClick:t})=>e.jsxs("div",{className:`bg-white dark:bg-gray-800 rounded-md shadow-md p-6 theme-transition ${s}`,onClick:t,children:[r&&e.jsx("h3",{className:"text-lg font-semibold mb-4 text-gray-800 dark:text-gray-100",children:r}),a]}));s.displayName="Card";export{s as C};

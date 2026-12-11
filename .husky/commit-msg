@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Validate commit message format
+commit_msg_file=$1
+commit_msg=$(cat "$commit_msg_file")
+
+# Check for conventional commit format
+# Example: feat: add new feature, fix: resolve bug, docs: update readme
+if ! echo "$commit_msg" | grep -qE "^(feat|fix|docs|style|refactor|test|chore|perf|ci|build|revert)(\(.+\))?: "; then
+  echo "❌ Invalid commit message format!"
+  echo "⚠️  Please follow conventional commit format:"
+  echo "   feat: add new feature"
+  echo "   fix: resolve bug"
+  echo "   docs: update readme"
+  echo "   feat(module): add new feature to module"
+  exit 1
+fi
+
+echo "✅ Commit message format validated!"

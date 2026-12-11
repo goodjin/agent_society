@@ -1,0 +1,111 @@
+{
+  "promptsDir": "config/prompts",
+  "artifactsDir": "~/agent-society-data/artifacts",
+  "runtimeDir": "~/agent-society-data/state",
+  "loggingConfigPath": "config/logging.json",
+  "maxSteps": 200,
+  "maxToolRounds": 20000,
+  "httpPort": 8080,
+  "llm": {
+    "baseURL": null,
+    "model": null,
+    "apiKey": "NOT_NEEDED"
+  },
+  "rootAgent": {
+    "tokenControl": {
+      "enabled": true,
+      "contextWindowPercent": 0.5,
+      "compressThreshold": 50,
+      "keepLatestMessages": 20,
+      "taskRetentionDays": 7,
+      "enableTaskClassification": true,
+      "defaultToRecentTask": true
+    }
+  },
+  "contextLimit": {
+    "maxTokens": 128000,
+    "warningThreshold": 0.6,
+    "criticalThreshold": 0.8,
+    "hardLimitThreshold": 0.95
+  },
+  "conversation": {
+    "autoCompression": {
+      "enabled": false,
+      "threshold": 0.8,
+      "keepRecentCount": 10,
+      "summaryMaxTokens": 1000,
+      "summaryModel": null,
+      "summaryTimeout": 30000
+    },
+    "load": {
+      "maxMessages": 100,
+      "tokenThreshold": 0.5,
+      "keepSystemPrompt": true,
+      "safetyMargin": 0.9,
+      "preferPersistedTokens": true,
+      "logEstimationStats": false
+    },
+    "integrityCheck": {
+      "autoRepair": true,
+      "strictMode": false
+    },
+    "prompts": {
+      "contextStatus": "【上下文状态】已使用 {{USED_TOKENS}}/{{MAX_TOKENS}} tokens ({{USAGE_PERCENT}}%)",
+      "contextExceeded": "⚠️ 严重警告：上下文已超过硬性限制({{HARD_LIMIT_THRESHOLD}}%)！必须立即采取行动：\n  1. 调用 compress_context 压缩历史\n  2. 或向上级请求拆分业务\n  3. 或创建子角色分担工作\n  继续请求将导致调用失败！",
+      "contextCritical": "⚠️ 警告：上下文接近硬性限制({{CRITICAL_THRESHOLD}}%)，建议立即：\n  1. 调用 compress_context 压缩历史\n  2. 考虑拆分角色或请求上级拆分业务。",
+      "contextWarning": "提示：上下文使用率较高({{WARNING_THRESHOLD}}%)，请注意管理上下文长度。"
+    }
+  },
+  "dataDirs": [
+    {
+      "id": "agent-society",
+      "path": "~/agent-society-data",
+      "name": "Agent Society 数据目录",
+      "description": "Agent Society 主数据存储位置"
+    },
+    {
+      "id": "default",
+      "path": "~/agent-data/default",
+      "name": "默认数据目录",
+      "description": "系统默认的数据存储位置"
+    },
+    {
+      "id": "projects",
+      "path": "~/agent-data/projects-data",
+      "name": "项目数据目录",
+      "description": "存放项目相关的数据"
+    },
+    {
+      "id": "temp",
+      "path": "~/agent-society-data/temp",
+      "name": "临时数据目录",
+      "description": "临时数据和测试任务"
+    },
+    {
+      "id": "workspaces",
+      "path": "~/agent-society-data/workspaces",
+      "name": "工作空间目录",
+      "description": "Agent 工作空间存储位置"
+    }
+  ],
+  "modules": {
+    "chrome": {
+      "headless": true,
+      "proxy": {
+        "server": "",
+        "username": "",
+        "password": ""
+      }
+    },
+    "multimodal": {}
+  },
+  "agent": {
+    "lifecycle": {
+      "keepAliveAfterTask": true,
+      "idleTimeout": 3600000,
+      "persistenceEnabled": true,
+      "persistencePath": "~/agent-society-data/agents",
+      "maxIdleAgents": 100
+    }
+  }
+}

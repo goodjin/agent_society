@@ -1,0 +1,97 @@
+{
+  "version": "1.0",
+  "description": "多模态服务（MiniMax Token Plan）。baseURL 默认使用中国区 https://api.minimaxi.com/v1；apiKey 写在 ~/.agent-society/multimodal_services.json，不提交到仓库",
+  "services": [
+    {
+      "id": "minimaxi-txt2img-v1",
+      "name": "MiniMaxi 文生图 V1",
+      "provider": "minimaxi",
+      "weight": 100,
+      "type": "text_to_image",
+      "apiKey": "",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "model": "image-01",
+      "capabilities": ["text_to_image"],
+      "groupId": "",
+      "description": "文生图 POST /v1/image_generation"
+    },
+    {
+      "id": "minimaxi-img2img-v1",
+      "name": "MiniMaxi 图生图 V1",
+      "provider": "minimaxi",
+      "weight": 100,
+      "type": "image_to_image",
+      "apiKey": "",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "model": "image-01",
+      "capabilities": ["image_to_image"],
+      "groupId": "",
+      "description": "图生图 POST /v1/image_generation（subject_reference）"
+    },
+    {
+      "id": "minimaxi-image-understanding",
+      "name": "MiniMax 图像理解",
+      "provider": "minimaxi",
+      "weight": 100,
+      "type": "image_understanding",
+      "apiKey": "",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "model": "MiniMax-M3",
+      "capabilities": ["image_understanding"],
+      "groupId": "",
+      "description": "图像理解 POST /v1/chat/completions（image_url）"
+    },
+    {
+      "id": "minimaxi-txt2vid-v1",
+      "name": "MiniMaxi 文生视频 V1",
+      "provider": "minimaxi",
+      "weight": 100,
+      "type": "text_to_video",
+      "apiKey": "",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "model": "MiniMax-Hailuo-2.3",
+      "capabilities": ["text_to_video"],
+      "groupId": "",
+      "description": "文生视频 POST /v1/video_generation（异步 task_id）"
+    },
+    {
+      "id": "minimaxi-img2vid-v1",
+      "name": "MiniMaxi 图生视频 V1",
+      "provider": "minimaxi",
+      "weight": 100,
+      "type": "image_to_video",
+      "apiKey": "",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "model": "MiniMax-Hailuo-2.3",
+      "capabilities": ["image_to_video"],
+      "groupId": "",
+      "description": "图生视频 POST /v1/video_generation（first_frame_image，异步 task_id）"
+    },
+    {
+      "id": "minimaxi-vid-understanding",
+      "name": "MiniMaxi 视频理解",
+      "provider": "minimaxi",
+      "weight": 100,
+      "type": "video_understanding",
+      "apiKey": "",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "model": "MiniMax-M3",
+      "capabilities": ["video_understanding"],
+      "groupId": "",
+      "description": "视频理解 POST /v1/chat/completions（video_url 或 mm_file）"
+    },
+    {
+      "id": "minimaxi-tts-v1",
+      "name": "MiniMax 语音合成",
+      "provider": "minimaxi",
+      "weight": 100,
+      "type": "text_to_speech",
+      "apiKey": "",
+      "baseURL": "https://api.minimaxi.com/v1",
+      "model": "speech-2.8-turbo",
+      "capabilities": ["text_to_speech"],
+      "groupId": "",
+      "description": "同步语音合成 POST /v1/t2a_v2"
+    }
+  ]
+}

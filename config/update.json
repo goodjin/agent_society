@@ -1,0 +1,117 @@
+{
+  "update": {
+    "strategy": "rolling",
+    "zero_downtime": true,
+    "auto_backup": true,
+    "auto_rollback": true,
+    "health_check_enabled": true,
+    "health_check_timeout": 30,
+    "health_check_retries": 6,
+    "health_check_delay": 5,
+    "force": false
+  },
+  "backup": {
+    "enabled": true,
+    "directory": "./backups",
+    "max_backups": 10,
+    "compression": false,
+    "include_data": false,
+    "include_node_modules": false,
+    "include_config": true,
+    "include_dist": true
+  },
+  "rollback": {
+    "auto_rollback_on_failure": true,
+    "pre_rollback_backup": true,
+    "preserve_data": true,
+    "timeout": 60,
+    "retries": 12
+  },
+  "health_checks": {
+    "startup": {
+      "enabled": true,
+      "endpoint": "/health",
+      "timeout": 10,
+      "expected_status": [200, 304],
+      "retry_delay": 2
+    },
+    "readiness": {
+      "enabled": true,
+      "endpoint": "/ready",
+      "timeout": 5,
+      "expected_status": [200],
+      "retry_delay": 1
+    },
+    "liveness": {
+      "enabled": true,
+      "endpoint": "/health",
+      "timeout": 5,
+      "expected_status": [200],
+      "interval": 30
+    }
+  },
+  "version": {
+    "track_version": true,
+    "create_git_tags": false,
+    "version_file": "./version.json",
+    "backup_version_file": true
+  },
+  "git": {
+    "auto_pull": true,
+    "fetch_before_pull": true,
+    "stash_changes": false,
+    "require_clean_workspace": true,
+    "default_branch": "master"
+  },
+  "build": {
+    "run_build": true,
+    "build_command": "npm run build",
+    "run_tests": true,
+    "test_command": "npm test",
+    "skip_tests_on_failure": false
+  },
+  "dependencies": {
+    "install_command": "npm ci",
+    "prefer_offline": true,
+    "no_audit": true,
+    "no_fund": true
+  },
+  "pm2": {
+    "reload_mode": "soft",
+    "wait_ready": true,
+    "listen_timeout": 10000,
+    "kill_timeout": 5000,
+    "min_uptime": "10s",
+    "max_restarts": 10,
+    "restart_delay": 4000
+  },
+  "logging": {
+    "update_log": "./logs/update.log",
+    "log_level": "info",
+    "log_to_file": true,
+    "log_to_console": true,
+    "include_timestamp": true,
+    "include_git_info": true
+  },
+  "notifications": {
+    "enabled": false,
+    "on_success": false,
+    "on_failure": false,
+    "on_rollback": false,
+    "webhook_url": "",
+    "slack_webhook": ""
+  },
+  "monitoring": {
+    "enabled": true,
+    "track_update_metrics": true,
+    "track_performance_metrics": true,
+    "collect_logs": true,
+    "generate_report": true,
+    "report_directory": "./logs/reports"
+  },
+  "maintenance": {
+    "maintenance_mode": false,
+    "maintenance_page": "",
+    "notify_users": false
+  }
+}

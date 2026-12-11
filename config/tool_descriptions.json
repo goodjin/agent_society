@@ -1,0 +1,527 @@
+{
+  "version": "1.0",
+  "language": "zh-CN",
+  "description": "工具描述配置文件 - 用于增强 LLM 对工具的理解和选择准确性",
+  "toolGroups": {
+    "org_management": {
+      "description": "组织管理工具 - 用于创建岗位、创建智能体实例、发送消息、终止智能体等组织架构管理操作",
+      "whenToUse": "需要管理智能体组织结构时使用，包括创建角色、启动智能体、发送消息等",
+      "tools": [
+        "find_role_by_name",
+        "create_role",
+        "update_role",
+        "spawn_agent_with_task",
+        "terminate_agent",
+        "send_message"
+      ]
+    },
+    "artifact": {
+      "description": "工件管理工具 - 用于存储、读取和展示工件（如文件、图片、数据等），工件可在智能体之间共享传递",
+      "whenToUse": "需要持久化存储工作成果或在不同智能体间传递数据时使用",
+      "tools": ["put_artifact", "get_artifact", "show_artifacts"]
+    },
+    "workspace": {
+      "description": "工作空间工具 - 用于在任务专属工作空间内进行文件读写操作，每个任务有独立的工作空间目录",
+      "whenToUse": "需要读写临时文件或处理任务相关文件时使用",
+      "tools": ["read_file", "write_file", "list_files", "get_workspace_info"]
+    },
+    "command": {
+      "description": "命令执行工具 - 用于执行终端命令和 JavaScript 代码，支持 Canvas 绘图",
+      "whenToUse": "需要执行系统命令、运行 JavaScript 代码或生成图像时使用",
+      "tools": ["run_command", "run_javascript"]
+    },
+    "network": {
+      "description": "HTTP 请求工具 - 用于调用已知的、确定的 HTTP/HTTPS API 接口（如 REST API、JSON API 等）",
+      "whenToUse": "调用明确的 API 接口时使用。仅适用于有明确接口规范的场景",
+      "vs": "chrome 工具组用于模拟人类浏览网页、处理动态渲染页面、执行页面交互操作",
+      "tools": ["http_request"]
+    },
+    "chrome": {
+      "description": "浏览器自动化工具组 - 用于模拟人类访问和操作网页",
+      "whenToUse": "需要访问需要 JavaScript 渲染的动态网页、执行页面交互操作、获取页面截图或提取页面内容时使用",
+      "vs": "network/http_request 工具组用于调用已知 API 接口",
+      "tools": [
+        "chrome_launch",
+        "chrome_close",
+        "chrome_new_tab",
+        "chrome_close_tab",
+        "chrome_list_tabs",
+        "chrome_navigate",
+        "chrome_get_url",
+        "chrome_screenshot",
+        "chrome_get_text",
+        "chrome_get_elements",
+        "chrome_get_resources",
+        "chrome_save_resource",
+        "chrome_click",
+        "chrome_click_at",
+        "chrome_type",
+        "chrome_fill",
+        "chrome_evaluate",
+        "chrome_wait_for"
+      ]
+    },
+    "multimodal": {
+      "description": "多模态工具组 - 用于图像、视频的生成和理解",
+      "whenToUse": "需要生成图片、解读图片、生成视频、理解视频内容时使用",
+      "vs": "run_javascript 工具的 Canvas 绘图适合生成简单图表，多模态工具适合复杂图像生成",
+      "tools": [
+        "generate_image",
+        "image_to_image",
+        "understand_image",
+        "generate_video",
+        "image_to_video",
+        "understand_video",
+        "text_to_speech"
+      ]
+    },
+    "context": {
+      "description": "上下文管理工具 - 用于管理智能体的对话上下文",
+      "whenToUse": "需要压缩历史记录或查询上下文状态时使用",
+      "tools": ["compress_context", "get_context_status"]
+    },
+    "console": {
+      "description": "控制台工具 - 用于向控制台输出调试信息",
+      "whenToUse": "需要输出调试信息时使用，不要用于业务交付",
+      "tools": ["console_print"]
+    }
+  },
+  "tools": {
+    "find_role_by_name": {
+      "description": "按岗位名称查找已存在的岗位定义",
+      "usage": "在创建新岗位前，应先查询是否已存在同名岗位，避免重复创建",
+      "bestPractices": ["每次创建角色前先调用此工具", "使用准确的岗位名称"]
+    },
+    "create_role": {
+      "description": "创建新的岗位（Role）定义，指定岗位职责和可用工具组",
+      "usage": "需要一种新的专业职能时创建岗位",
+      "parameters": {
+        "name": "岗位名称，应简洁明确，如'程序员'、'设计师'、'分析师'",
+        "rolePrompt": "岗位职责描述，说明该岗位负责什么工作，包含的关键词会影响模型选择",
+        "toolGroups": "可选参数，限制该岗位只能使用指定的工具组，不指定则使用全部工具组"
+      },
+      "bestPractices": [
+        "同名岗位只需创建一次",
+        "岗位描述应包含专业领域关键词",
+        "通过 toolGroups 限制工具权限以提高安全性"
+      ]
+    },
+    "spawn_agent_with_task": {
+      "description": "创建智能体实例并立即发送任务消息（二合一接口）",
+      "usage": "推荐在需要立即分配任务时使用，相当于 spawn_agent + send_message",
+      "vs": "spawn_agent 只创建智能体，需要另外调用 send_message 发送任务",
+      "parameters": {
+        "roleId": "岗位ID，由 create_role 返回",
+        "taskBrief": "任务委托书，包含 objective（目标）、constraints（约束）、inputs（输入）、outputs（输出）、completion_criteria（完成标准）等必填字段",
+        "initialMessage": "创建后立即发送给新智能体的任务消息内容"
+      },
+      "bestPractices": [
+        "这是创建智能体的推荐接口",
+        "taskBrief 必须完整填写所有必填字段",
+        "任务描述要清晰明确"
+      ]
+    },
+    "update_role": {
+      "description": "更新已存在岗位的配置信息",
+      "usage": "需要修改岗位的权限、提示词或LLM服务时使用",
+      "parameters": {
+        "roleId": "岗位ID（必填）",
+        "rolePrompt": "新的岗位职责描述（可选）",
+        "toolGroups": "新的工具组列表（可选），设为 null 表示无限制",
+        "llmServiceId": "LLM服务ID（可选），设为空字符串表示使用默认服务"
+      },
+      "bestPractices": [
+        "修改工具组后，该岗位的所有智能体（包括已存在的）都会立即生效",
+        "设为 null 或不指定表示无限制（可以使用所有工具）",
+        "可以通过 find_role_by_name 先查找岗位ID"
+      ]
+    },
+    "terminate_agent": {
+      "description": "终止指定的智能体实例，释放资源",
+      "usage": "智能体完成任务或不再需要时调用",
+      "bestPractices": ["任务完成后及时终止智能体以释放资源"]
+    },
+    "send_message": {
+      "description": "向其他智能体或用户端点发送异步消息",
+      "usage": "与其他智能体沟通或向用户汇报工作结果时使用",
+      "parameters": {
+        "to": "接收者ID，可以是智能体ID或'user'（用户端点）",
+        "payload": "消息内容，包含任务、数据等",
+        "delayMs": "可选参数，延迟投递时间（毫秒），可用于定时提醒",
+        "quickReplies": "可选参数，快速回复建议列表"
+      },
+      "bestPractices": [
+        "向用户汇报必须使用 to=user",
+        "工作成果超过300字应先保存为工件再发送引用"
+      ]
+    },
+    "put_artifact": {
+      "description": "将内容保存为工件，返回工件引用（artifactRef）",
+      "usage": "需要持久化存储工作成果时使用",
+      "parameters": {
+        "type": "MIME类型，如 application/json、text/plain、text/html、image/png 等",
+        "content": "工件内容",
+        "name": "工件名称"
+      },
+      "bestPractices": [
+        "工作成果超过300字应使用工件",
+        "使用标准MIME类型而非文件扩展名",
+        "工件名称要有意义"
+      ]
+    },
+    "get_artifact": {
+      "description": "根据工件引用（artifactRef）获取工件内容",
+      "usage": "需要读取之前保存的工件时使用",
+      "bestPractices": ["使用 artifactRef 而非猜测工件ID"]
+    },
+    "show_artifacts": {
+      "description": "列出所有工件，显示工件ID、名称、类型等信息",
+      "usage": "需要查看工件列表时使用",
+      "bestPractices": ["在获取工件前先查看工件列表"]
+    },
+    "read_file": {
+      "description": "读取工作空间中的文件内容",
+      "usage": "需要读取任务相关文件时使用",
+      "bestPractices": ["使用相对路径", "读取前确认文件存在"]
+    },
+    "write_file": {
+      "description": "将内容写入工作空间中的文件",
+      "usage": "需要保存任务相关文件时使用",
+      "bestPractices": [
+        "使用相对路径",
+        "文件名要有意义",
+        "覆盖已存在文件前要确认"
+      ]
+    },
+    "list_files": {
+      "description": "列出工作空间中的文件和目录",
+      "usage": "需要查看工作空间内容时使用",
+      "bestPractices": ["读写文件前先列出文件确认"]
+    },
+    "get_workspace_info": {
+      "description": "获取工作空间信息，包括路径、大小等",
+      "usage": "需要了解工作空间状态时使用"
+    },
+    "run_command": {
+      "description": "在终端执行命令，返回执行结果",
+      "usage": "需要执行系统命令、运行脚本或程序时使用",
+      "constraints": [
+        "出于安全考虑，命令中禁止使用：管道 |、分号 ;、换行、命令替换 $(...) / 反引号 `...`、以及 ${...} 等变量/模板展开",
+        "允许使用 && 进行简单串联（推荐），例如：cd /path && pwd && ls",
+        "命令必须是非交互式；不要使用需要输入/确认的命令",
+        "命令需在允许列表中（例如 ls/pwd/git/npm/docker/docker-compose 等），否则会被拒绝"
+      ],
+      "bestPractices": [
+        "优先把复杂流程拆成多次 run_command 调用，而不是用 ; 或 | 串联",
+        "需要多步执行时使用 && 串联，并用绝对路径减少路径依赖",
+        "遇到 Invalid command 时，优先根据 stderr 的 reason 调整命令格式或拆分执行"
+      ]
+    },
+    "run_javascript": {
+      "description": "执行 JavaScript 代码，支持访问 getCanvas 进行绘图",
+      "usage": "需要执行复杂逻辑、数据处理或生成图像时使用",
+      "bestPractices": [
+        "模型核心能力优先于工具函数执行",
+        "如果模型有绘图能力，优先使用模型能力而非调用JS",
+        "代码要有返回值"
+      ]
+    },
+    "http_request": {
+      "description": "发送 HTTP/HTTPS 请求，调用 API 接口",
+      "usage": "调用已知的、确定的 API 接口（如 REST API、JSON API）",
+      "vs": "chrome 工具组用于模拟浏览器访问网页、处理动态渲染和页面交互",
+      "bestPractices": [
+        "仅用于调用明确的 API 接口",
+        "需要模拟浏览器操作时使用 chrome 工具组"
+      ]
+    },
+    "chrome_launch": {
+      "description": "启动一个新的 Chrome 浏览器实例（浏览器窗口）",
+      "usage": "需要操作网页时首先调用，每个任务只需调用一次",
+      "parameters": {
+        "返回值": "browserId，用于在同一浏览器窗口中打开多个标签页"
+      },
+      "bestPractices": [
+        "每个任务只调用一次",
+        "复用同一个 browserId 打开多个标签页",
+        "任务完成后调用 chrome_close 关闭浏览器"
+      ]
+    },
+    "chrome_close": {
+      "description": "关闭指定的浏览器实例，释放资源",
+      "usage": "任务完成后或不再需要浏览器时调用",
+      "bestPractices": ["任务完成后及时关闭浏览器释放资源"]
+    },
+    "chrome_new_tab": {
+      "description": "在指定浏览器窗口中创建新标签页",
+      "usage": "需要在浏览器中打开新网页时使用",
+      "parameters": {
+        "browserId": "浏览器实例ID（由 chrome_launch 返回）",
+        "url": "初始URL（可选），不指定则打开空白页"
+      },
+      "bestPractices": [
+        "复用同一个 browserId",
+        "所有网页在同一个浏览器窗口中以标签页形式打开"
+      ]
+    },
+    "chrome_close_tab": {
+      "description": "关闭指定的标签页",
+      "usage": "标签页不再需要时调用",
+      "bestPractices": ["及时关闭不需要的标签页以释放资源"]
+    },
+    "chrome_list_tabs": {
+      "description": "列出指定浏览器的所有标签页",
+      "usage": "需要查看已打开的标签页时使用",
+      "bestPractices": ["操作前先列出标签页确认"]
+    },
+    "chrome_navigate": {
+      "description": "在标签页中导航到指定 URL",
+      "usage": "需要访问网页时使用",
+      "parameters": {
+        "waitUntil": "等待条件：load（页面加载完成）、domcontentloaded（DOM解析完成）、networkidle0（无网络请求）、networkidle2（最多2个网络请求）"
+      },
+      "bestPractices": [
+        "根据需要选择合适的 waitUntil 参数",
+        "复杂页面可使用 networkidle2"
+      ]
+    },
+    "chrome_get_url": {
+      "description": "获取标签页当前 URL",
+      "usage": "需要确认页面跳转或检查当前位置时使用"
+    },
+    "chrome_screenshot": {
+      "description": "获取页面截图并保存为 JPEG 图片文件",
+      "usage": "需要查看页面外观或保存页面截图时使用",
+      "parameters": {
+        "fullPage": "是否全页面截图（包括滚动区域），默认 false（仅可视区域）",
+        "selector": "截取特定元素（CSS 选择器），不指定则截取整个页面"
+      },
+      "bestPractices": [
+        "需要查看特定元素时使用 selector 参数",
+        "全页面截图可能较大"
+      ]
+    },
+    "chrome_get_text": {
+      "description": "获取页面纯文本内容，自动过滤 HTML 标签",
+      "usage": "需要提取页面文本内容时使用",
+      "parameters": {
+        "selector": "获取特定元素的文本（CSS 选择器），不指定则获取整个页面文本"
+      },
+      "bestPractices": [
+        "优先使用 chrome_get_elements 获取结构化信息",
+        "只需要文本时使用此工具"
+      ]
+    },
+    "chrome_get_elements": {
+      "description": "获取页面可交互元素的结构化信息（JSON格式），包括链接、按钮、输入框等",
+      "usage": "需要分析页面结构或查找可交互元素时使用",
+      "parameters": {
+        "types": "要获取的元素类型数组，可选值：link、button、input、text、image、select、textarea、checkbox、radio",
+        "maxElements": "最大返回元素数量，默认 1000"
+      },
+      "bestPractices": [
+        "优先使用此工具分析页面结构",
+        "通过 types 参数过滤需要的元素类型",
+        "设置 maxElements 避免返回过多数据"
+      ]
+    },
+    "chrome_get_resources": {
+      "description": "获取页面上的资源列表，包括图片、CSS、JavaScript、视频、音频等",
+      "usage": "需要分析页面资源或批量保存资源时使用",
+      "parameters": {
+        "types": "要获取的资源类型数组，可选值：image、background、css、script、video、audio"
+      },
+      "bestPractices": [
+        "先调用此工具获取资源列表",
+        "再使用 chrome_save_resource 保存需要的资源"
+      ]
+    },
+    "chrome_save_resource": {
+      "description": "保存页面上的资源（如图片）到工件系统，返回工件ID数组",
+      "usage": "需要持久化保存页面资源时使用",
+      "parameters": {
+        "resourceUrls": "资源的 URL 数组，通常从 chrome_get_resources 的结果中获取",
+        "resourceNames": "每个资源对应的名称数组，用于在工件管理器中显示"
+      },
+      "bestPractices": [
+        "资源名称要有意义",
+        "先调用 chrome_get_resources 获取资源列表"
+      ]
+    },
+    "chrome_click": {
+      "description": "通过 CSS 选择器点击页面元素",
+      "usage": "需要点击按钮、链接等可交互元素时使用",
+      "vs": "chrome_click_at 通过坐标点击，仅在无法用选择器定位时使用",
+      "parameters": {
+        "selector": "元素 CSS 选择器，如 #submit-btn、.login-button、button[type=submit]",
+        "waitForSelector": "是否等待元素出现后再点击，默认 true",
+        "timeoutMs": "等待元素出现的超时时间（毫秒），默认 5000"
+      },
+      "bestPractices": [
+        "优先使用 chrome_click（选择器）而非 chrome_click_at（坐标）",
+        "选择器要唯一且稳定",
+        "优先使用 id 或 class 选择器"
+      ]
+    },
+    "chrome_click_at": {
+      "description": "在页面指定坐标位置点击",
+      "usage": "仅在无法通过选择器定位元素时使用",
+      "vs": "chrome_click 通过选择器点击，更稳定可靠，应优先使用",
+      "parameters": {
+        "x": "点击位置的 X 坐标（像素，相对于视口左上角）",
+        "y": "点击位置的 Y 坐标（像素，相对于视口左上角）",
+        "button": "鼠标按键：left（左键）、right（右键）、middle（中键）",
+        "clickCount": "点击次数，默认 1（双击设为 2）"
+      },
+      "bestPractices": ["仅在无法用选择器定位时使用", "坐标相对于视口左上角"]
+    },
+    "chrome_type": {
+      "description": "在元素中输入文本（追加模式），不会清空原有内容",
+      "usage": "需要在输入框中追加文本时使用",
+      "vs": "chrome_fill 会先清空再输入，适用于需要替换内容的场景",
+      "parameters": {
+        "delay": "按键间隔（毫秒），模拟人类输入速度，默认 0"
+      },
+      "bestPractices": ["需要追加内容时使用", "需要替换内容时使用 chrome_fill"]
+    },
+    "chrome_fill": {
+      "description": "清空输入框并填入新文本",
+      "usage": "需要替换输入框内容时使用",
+      "vs": "chrome_type 追加文本，不会清空原有内容",
+      "bestPractices": ["需要替换内容时使用", "需要追加内容时使用 chrome_type"]
+    },
+    "chrome_evaluate": {
+      "description": "在页面上下文中执行 JavaScript 代码",
+      "usage": "需要执行复杂的页面操作或数据提取时使用",
+      "parameters": {
+        "script": "要执行的 JavaScript 代码，可使用 return 返回结果"
+      },
+      "bestPractices": [
+        "优先使用专用工具（如 chrome_get_text）",
+        "复杂操作无法用专用工具实现时使用"
+      ]
+    },
+    "chrome_wait_for": {
+      "description": "等待元素出现或满足条件",
+      "usage": "处理动态加载的页面内容时使用",
+      "parameters": {
+        "state": "等待的状态：attached（元素存在于DOM）、detached（元素从DOM移除）、visible（元素可见）、hidden（元素隐藏）",
+        "timeoutMs": "超时时间（毫秒），默认 30000"
+      },
+      "bestPractices": [
+        "动态加载页面使用此工具",
+        "根据需要选择合适的 state 参数"
+      ]
+    },
+    "generate_image": {
+      "description": "生成图像（文生图或图生图）",
+      "usage": "需要创建图像内容时使用",
+      "bestPractices": ["描述要清晰详细", "指定图像尺寸和风格"]
+    },
+    "generate_image": {
+      "description": "使用 AI 模型根据文本描述生成图片",
+      "usage": "需要创建配图、海报、示意图等图像内容时使用",
+      "parameters": {
+        "prompt": "图像描述文本，详细描述内容、风格、构图。建议使用中文描述",
+        "serviceId": "可选参数，指定服务商（如 bigmodel-cogview-4、minimaxi-txt2img-v1）",
+        "size": "图片尺寸，如 1024x1024"
+      },
+      "bestPractices": [
+        "描述要详细具体，包含主体、风格、环境",
+        "使用中文描述效果更好",
+        "生成的图片会自动保存为工件"
+      ]
+    },
+    "image_to_image": {
+      "description": "基于参考图片生成新图片，支持风格转换、图像编辑",
+      "usage": "需要修改图片风格、调整内容或进行创意编辑时使用",
+      "parameters": {
+        "image": "输入图片的 URL 或 base64 编码",
+        "prompt": "描述如何修改图片，如'转换为动漫风格'",
+        "serviceId": "可选参数，指定服务商",
+        "strength": "修改强度，0.0-1.0，默认 0.7"
+      },
+      "bestPractices": [
+        "参考图片要先上传或通过 URL 访问",
+        "prompt 要明确描述修改目标"
+      ]
+    },
+    "understand_image": {
+      "description": "使用 AI 模型理解图片内容，支持图片描述、视觉问答、OCR",
+      "usage": "需要分析图片内容、提取信息或识别文字时使用",
+      "parameters": {
+        "image": "要解读的图片 URL 或 base64",
+        "question": "可选参数，针对图片的具体问题",
+        "serviceId": "可选参数，指定服务商"
+      },
+      "bestPractices": [
+        "不提供 question 时返回整体描述",
+        "可用于 OCR 文字识别",
+        "支持物体检测和场景识别"
+      ]
+    },
+    "generate_video": {
+      "description": "使用 AI 模型生成视频（文生视频或图生视频）",
+      "usage": "需要创建视频内容、动画效果时使用",
+      "parameters": {
+        "prompt": "视频描述文本，详细描述场景、动作、风格",
+        "serviceId": "可选参数，指定服务商",
+        "duration": "视频时长（秒），通常 2-6 秒"
+      },
+      "bestPractices": [
+        "描述要包含主体、动作、场景、风格",
+        "视频时长不宜过长",
+        "生成可能需要等待"
+      ]
+    },
+    "image_to_video": {
+      "description": "让静态图片动起来，基于图片生成视频",
+      "usage": "需要为图片添加动态效果时使用",
+      "parameters": {
+        "image": "输入图片的 URL 或 base64",
+        "prompt": "描述如何让图片动起来",
+        "serviceId": "可选参数，指定服务商（仅 BigModel 支持）",
+        "duration": "视频时长（秒）"
+      },
+      "bestPractices": [
+        "目前仅 BigModel CogVideoX-3 支持此功能",
+        "prompt 可以省略，自动识别图片内容"
+      ]
+    },
+    "understand_video": {
+      "description": "使用 AI 模型理解视频内容，支持视频描述、场景识别、动作识别",
+      "usage": "需要分析视频内容、提取信息时使用",
+      "parameters": {
+        "video": "要解读的视频 URL",
+        "question": "可选参数，针对视频的具体问题",
+        "serviceId": "可选参数，指定服务商（仅 MiniMaxi 支持）"
+      },
+      "bestPractices": [
+        "目前仅 MiniMaxi 支持视频解读",
+        "可用于视频内容总结和场景分析"
+      ]
+    },
+    "text_to_speech": {
+      "description": "将文本转换为语音",
+      "usage": "需要生成语音内容时使用",
+      "bestPractices": ["指定语音类型和语速"]
+    },
+    "compress_context": {
+      "description": "压缩智能体的对话历史，减少 token 消耗",
+      "usage": "上下文接近限制时使用",
+      "bestPractices": ["系统会在适当时候自动压缩", "一般情况下不需要手动调用"]
+    },
+    "get_context_status": {
+      "description": "查询智能体的上下文状态，包括 token 使用情况",
+      "usage": "需要了解上下文状态时使用"
+    },
+    "console_print": {
+      "description": "向控制台输出调试信息",
+      "usage": "需要输出调试信息时使用",
+      "bestPractices": [
+        "仅用于调试，不要用于业务交付",
+        "向用户汇报使用 send_message"
+      ]
+    }
+  }
+}

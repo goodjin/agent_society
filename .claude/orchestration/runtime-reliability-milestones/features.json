@@ -1,0 +1,68 @@
+{
+  "mission_id": "runtime-reliability-milestones",
+  "mission_description": "按运行可靠性与安全边界路线推进 M2-M7，当前执行 M3 任务恢复与断点续跑。",
+  "status": "completed",
+  "created_at": "2026-07-04T05:18:00Z",
+  "updated_at": "2026-07-04T06:28:53Z",
+  "features": [
+    {
+      "id": "m3-task-recovery-resume",
+      "description": "为任务恢复建立按状态分策略、checkpoint 恢复决策、owner 可用性检查、结构化恢复通知和恢复状态 API。",
+      "skillName": "task-executor-work",
+      "preconditions": [],
+      "expectedBehavior": [
+        "pending 任务恢复决策为 auto_start，并通知负责人启动/继续。",
+        "waiting 任务恢复决策为 resume_waiting，并恢复监听语义。",
+        "paused 任务恢复决策为 keep_paused，不自动发送执行通知或 resume。",
+        "running 且 checkpoint.canResume=true 时恢复决策为 resume_from_checkpoint，并发送带安全 checkpoint 摘要的通知。",
+        "running 且无可恢复 checkpoint 时恢复决策为 needs_recovery_decision，不自动重跑。",
+        "负责人缺失或不可恢复时恢复决策为 owner_unavailable，并保留可观察 blocked reason。",
+        "/api/tasks/recovery/status 输出 recovery decision 与计数，不泄漏 task payload、工具结果或 LLM 原文。"
+      ],
+      "verificationSteps": [
+        "bun test test/platform/task_recovery_resume.test.ts",
+        "bun test test/platform/task_recovery_status_api.test.ts",
+        "bun test test/prd/task_state_acceptance.test.ts",
+        "bun test test/platform/agent_lifecycle_recovery.test.ts test/platform/agent_task_control_actions.test.ts",
+        "npm run type-check",
+        "git diff --check"
+      ],
+      "output_files": [
+        "src/platform/services/task/task_recovery_service.ts",
+        "src/platform/services/task/task_state_manager.ts",
+        "src/platform/routes/task_api_handler.ts",
+        "test/platform/task_recovery_resume.test.ts",
+        "test/platform/task_recovery_status_api.test.ts",
+        "docs/features/2026-07-04-m3-task-recovery-resume-result.md"
+      ],
+      "test_refs": [
+        "test/platform/task_recovery_resume.test.ts",
+        "test/platform/task_recovery_status_api.test.ts",
+        "test/prd/task_state_acceptance.test.ts",
+        "test/platform/agent_lifecycle_recovery.test.ts",
+        "test/platform/agent_task_control_actions.test.ts"
+      ],
+      "fulfills": [
+        "FR-005",
+        "NFR-006",
+        "NFR-007"
+      ],
+      "plan_doc": "docs/features/2026-07-04-m3-task-recovery-resume-plan.md",
+      "task_ref": "M3/T-01~T-08",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "Review passed: fcdf32d removes checkpoint.summary from recovery notifications and /api/tasks/recovery/status, keeps running-without-checkpoint and paused tasks non-auto-executable, preserves metadata, and covers leakage/decision regressions.",
+      "status": "completed",
+      "worker_session_ids": [
+        "019f2bbb-fdff-7050-a1aa-ec4a2a24c9d3"
+      ]
+    }
+  ],
+  "gates": {
+    "coverage": "passed",
+    "implementation": "completed",
+    "test": "passed",
+    "review": "passed",
+    "archive": "completed"
+  }
+}

@@ -1,0 +1,249 @@
+/**
+ * Agent-related type definitions
+ */
+
+
+/**
+ * Role definition in the organization
+ */
+export interface Role {
+  id: string;
+  name: string;
+  rolePrompt: string;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt?: string;
+  status: import('./global.js').RoleStatus;
+  llmServiceId: string | null;
+  toolGroups: string[] | null;
+  deletedAt?: string;
+  deletedBy?: string;
+  deleteReason?: string | null;
+}
+
+/**
+ * Agent metadata stored in organization primitives
+ */
+export interface AgentMetadata {
+  id: string;
+  roleId: string;
+  parentAgentId: string;
+  taskId?: string | null;
+  createdAt: string;
+  lastActiveAt: string;
+  terminatedAt?: string;
+  status: import('./global.js').AgentStatus;
+}
+
+/**
+ * Termination record
+ */
+export interface TerminationRecord {
+  agentId: string;
+  terminatedBy: string;
+  terminatedAt: string;
+  reason: string | null;
+}
+
+/**
+ * Contact entry for agent registry
+ */
+export interface ContactEntry {
+  id: string;
+  role?: string;
+  source: string;
+  addedAt?: string;
+  description?: string;
+  interfaceSpec?: Record<string, unknown>;
+  introducedBy?: string;
+}
+
+/**
+ * Contact registry type
+ */
+export type ContactRegistry = Record<string, ContactEntry[]>;
+
+/**
+ * Task brief for agent context
+ */
+export interface TaskBrief {
+  taskId: string;
+  objective: string;
+  context?: string;
+  constraints?: string[];
+  deliverables?: string[];
+}
+
+/**
+ * Agent runtime state
+ */
+export interface AgentRuntimeState {
+  agentId: string;
+  computeStatus: import('./global.js').AgentComputeStatus;
+  queueDepth: number;
+  conversationLength: number;
+  lastActivityTime: number;
+}
+
+/**
+ * Agent context for tool execution
+ */
+export interface AgentContext {
+  agent: {
+    id: string;
+    roleId: string;
+    roleName: string;
+    parentAgentId: string | null;
+    taskId?: string | null;
+  } | null;
+  runtime: RuntimeContext;
+  currentMessage?: {
+    from: string;
+    payload: unknown;
+    taskId?: string | null;
+  } | null;
+}
+
+/**
+ * Runtime context injected into agents
+ */
+export interface RuntimeContext {
+  send: (to: string, payload: unknown, taskId?: string | null) => void;
+  spawnAgent: (roleId: string, taskBrief?: TaskBrief) => Promise<string>;
+  terminateAgent: (agentId: string, reason?: string) => Promise<boolean>;
+  getToolDefinitions: () => ToolDefinition[];
+  executeTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+  getWorkspacePath: () => string | null;
+  getDataDir: (dataDirId?: string) => string | null;
+  getAllDataDirs: () => Array<{ id: string; name: string; path: string; description: string }>;
+}
+
+/**
+ * Tool definition for LLM function calling
+ */
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  parameters?: {
+    type: 'object';
+    properties: Record<string, {
+      type: string;
+      description?: string;
+      enum?: string[];
+      items?: unknown;
+    }>;
+    required?: string[];
+  };
+}
+
+/**
+ * Agent spawn input
+ */
+export interface SpawnAgentInput {
+  roleId: string;
+  parentAgentId?: string;
+  taskId?: string;
+  taskBrief?: TaskBrief;
+}
+
+/**
+ * Agent status information
+ */
+export interface AgentStatusInfo {
+  id: string;
+  roleId: string;
+  roleName: string;
+  parentAgentId: string | null;
+  status: import('./global.js').AgentStatus;
+  queueDepth: number;
+  conversationLength: number;
+}
+
+/**
+ * Queue depth information
+ */
+export interface QueueDepthInfo {
+  agentId: string;
+  queueDepth: number;
+}
+
+/**
+ * Organization state validation result
+ */
+export interface OrgStateValidationResult {
+  valid: boolean;
+  errors: string[];
+  validRoles: Role[];
+  validAgents: AgentMetadata[];
+  validTerminations: TerminationRecord[];
+  validContactRegistries: ContactRegistry;
+  validRootTaskAgents: Array<[string, { id: string; roleId: string; roleName: string }]>;
+  validRootTaskRoles: Array<[string, string]>;
+  validAgentTaskBriefs: Array<{ agentId: string; brief: TaskBrief }>;
+  validTaskWorkspaces: Array<[string, string]>;
+  validAgentLastActivityTime: Array<[string, number]>;
+  validAgentMetaById: Array<{ agentId: string; meta: AgentMetadata }>;
+}
+
+/**
+ * Organization state for persistence
+ */
+export interface OrgState {
+  roles: Role[];
+  agents: AgentMetadata[];
+  terminations: TerminationRecord[];
+  contactRegistries: ContactRegistry;
+  rootTaskAgents: Array<[string, { id: string; roleId: string; roleName: string }]>;
+  rootTaskRoles: Array<[string, string]>;
+  agentTaskBriefs: Array<{ agentId: string; brief: TaskBrief }>;
+  taskWorkspaces: Array<[string, string]>;
+  agentLastActivityTime: Array<[string, number]>;
+  agentMetaById: Array<{ agentId: string; meta: AgentMetadata }>;
+}
+
+/**
+ * Role creation input
+ */
+export interface CreateRoleInput {
+  name: string;
+  rolePrompt: string;
+  createdBy?: string;
+  llmServiceId?: string;
+  toolGroups?: string[];
+}
+
+/**
+ * Role update input
+ */
+export interface UpdateRoleInput {
+  rolePrompt?: string;
+  llmServiceId?: string | null;
+  toolGroups?: string[] | null;
+}
+
+/**
+ * Role creation result
+ */
+export type RoleCreationResult = Role;
+
+/**
+ * Agent creation result
+ */
+export type AgentCreationResult = AgentMetadata;
+
+/**
+ * Role deletion result
+ */
+export interface RoleDeletionResult {
+  roleId: string;
+  deletedBy: string;
+  deletedAt: string;
+  reason: string | null;
+  affectedAgents: string[];
+  affectedRoles: string[];
+}
+
+/**
+ * Termination result
+ */
+export type TerminationResult = TerminationRecord;

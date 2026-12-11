@@ -1,0 +1,10 @@
+{
+  "mission_id": "module-enhancement-milestone-1",
+  "status": "completed",
+  "created_at": "2026-07-04T08:58:00+08:00",
+  "updated_at": "2026-07-04T13:20:00+08:00",
+  "objective": "逐模块增强 Agent Society 的可运行、可观察、可管理闭环。",
+  "source_doc": "docs/features/2026-07-04-module-enhancement-milestone-plan.md",
+  "last_specialist": "code-review-work",
+  "last_output": "M1-006 re-review passed: f207b8e uses fixed safe recent-failure summaries, preserves only safe metadata, adds API-level leak regression tests, and keeps Monitoring live API/missing-unavailable semantics intact. All six M1 features are completed with tests and review passed."
+}

@@ -1,0 +1,297 @@
+{
+  "schema_version": "1.0",
+  "mission_id": "persistent-cli-agent-backends",
+  "mission_description": "以本机 Codex/Grok 常驻 Agent 会话为主后端并保留 API 兼容。",
+  "status": "completed",
+  "created_at": "2026-08-24T16:23:24+08:00",
+  "updated_at": "2026-08-26T16:36:44+08:00",
+  "features": [
+    {
+      "id": "feature-cli-backend-foundation",
+      "description": "统一 AgentBackend 契约、常驻进程监督、JSON-RPC peer 和 session binding 持久化。",
+      "delivery_type": "library",
+      "task_summary": "建立 API 与 CLI 后端共享的运行契约和可靠的常驻进程基础设施。",
+      "preconditions": [],
+      "expected_behavior": [
+        "同一 CLI service 复用一个常驻子进程并支持多个 Agent session",
+        "JSON-RPC 请求、响应、通知和反向请求可并发关联",
+        "Agent 到 provider session 的映射原子持久化且不包含认证秘密"
+      ],
+      "verification_commands": [
+        "vitest run test/platform/cli_backend_foundation.test.ts",
+        "npm run type-check"
+      ],
+      "expected_evidence": [
+        "基础设施测试证明进程复用、协议关联、超时清理和 binding 原子恢复"
+      ],
+      "fulfills": ["FR-CLI-003", "FR-CLI-004", "NFR-CLI-001", "NFR-CLI-002"],
+      "output_files": [
+        "src/platform/services/llm/backends/agent_backend.ts",
+        "src/platform/services/llm/backends/json_rpc_peer.ts",
+        "src/platform/services/llm/backends/provider_process_supervisor.ts",
+        "src/platform/services/llm/backends/cli_session_store.ts"
+      ],
+      "test_refs": ["test/platform/cli_backend_foundation.test.ts"],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "10/10 targeted tests passed; TypeScript check passed; review found and fixed stop-during-spawn process leak. Residual repository issue: vitest.config.ts references absent test/integration/setup.ts, so evidence used an isolated temporary config.",
+      "failure_count": 0,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-24-persistent-cli-agent-backends-plan.md",
+      "task_ref": "T-01"
+    },
+    {
+      "id": "feature-codex-app-server",
+      "description": "Codex app-server 常驻多 thread 后端。",
+      "delivery_type": "interface",
+      "task_summary": "实现 Codex JSON-RPC 初始化、认证检测、thread 生命周期、turn 流和中断。",
+      "preconditions": ["feature-cli-backend-foundation"],
+      "expected_behavior": [
+        "复用本机 Codex 登录态且不读取或复制 auth token",
+        "每个 Agent 绑定持久 thread 并在进程重启后 resume",
+        "turn 输出、usage、steer 和 interrupt 映射为统一后端事件"
+      ],
+      "verification_commands": [
+        "vitest run test/platform/codex_app_server_backend.test.ts",
+        "npm run type-check"
+      ],
+      "expected_evidence": [
+        "fake app-server 测试覆盖多 thread、增量 turn、恢复、中断和协议错误"
+      ],
+      "fulfills": [
+        "FR-CLI-001",
+        "FR-CLI-002",
+        "FR-CLI-003",
+        "FR-CLI-007",
+        "AC-CLI-001",
+        "AC-CLI-002",
+        "AC-CLI-004"
+      ],
+      "output_files": [
+        "src/platform/services/llm/backends/codex_app_server_backend.ts"
+      ],
+      "test_refs": ["test/platform/codex_app_server_backend.test.ts"],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "5/5 Codex backend tests passed; 15/15 cumulative CLI tests and TypeScript check passed. Real codex 0.148.0 app-server smoke verified local ChatGPT subscription auth. Review corrected requiresOpenaiAuth semantics and avoided duplicate ready-thread resume latency.",
+      "failure_count": 0,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-24-persistent-cli-agent-backends-plan.md",
+      "task_ref": "T-02"
+    },
+    {
+      "id": "feature-grok-acp",
+      "description": "Grok ACP 常驻多 session 后端。",
+      "delivery_type": "interface",
+      "task_summary": "实现 Grok ACP 初始化、cached_token 认证、session 生命周期、prompt 流和取消。",
+      "preconditions": ["feature-cli-backend-foundation"],
+      "expected_behavior": [
+        "复用本机 Grok cached_token 登录态",
+        "每个 Agent 绑定持久 ACP session 并在进程重启后 load",
+        "session/update 流稳定聚合为统一 turn 结果"
+      ],
+      "verification_commands": [
+        "vitest run test/platform/grok_acp_backend.test.ts",
+        "npm run type-check"
+      ],
+      "expected_evidence": [
+        "fake ACP 测试覆盖认证、多 session、流式回复、恢复和取消"
+      ],
+      "fulfills": [
+        "FR-CLI-001",
+        "FR-CLI-002",
+        "FR-CLI-003",
+        "FR-CLI-007",
+        "AC-CLI-001",
+        "AC-CLI-002",
+        "AC-CLI-004"
+      ],
+      "output_files": [
+        "src/platform/services/llm/backends/grok_acp_backend.ts"
+      ],
+      "test_refs": ["test/platform/grok_acp_backend.test.ts"],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "5/5 Grok ACP tests passed; 20/20 cumulative CLI tests and TypeScript check passed. Real Grok 1.0.5 smoke verified cached_token authentication and local subscription metadata. Review uses session/resume when available, session/load fallback, ignores secret-bearing vendor notifications, and maps unsupported attachments to safe local-path prompts.",
+      "failure_count": 0,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-24-persistent-cli-agent-backends-plan.md",
+      "task_ref": "T-03"
+    },
+    {
+      "id": "feature-society-control-tool-bridge",
+      "description": "向 Codex/Grok 暴露受 Agent Society 权限治理的组织与协作工具。",
+      "delivery_type": "interface",
+      "task_summary": "实现统一控制工具 dispatcher、Codex dynamic tools 和 Grok 本地 MCP/IPC bridge。",
+      "preconditions": ["feature-cli-backend-foundation"],
+      "expected_behavior": [
+        "CLI 可调用 Society 组织和通信工具且进入现有 ToolExecutor",
+        "工具调用绑定真实 agentId/taskId/ctx 并拒绝跨 Agent 冒用",
+        "bridge 不暴露认证信息且不重复暴露 provider 已有的工作区工具"
+      ],
+      "verification_commands": [
+        "bun test test/platform/society_cli_tool_bridge.test.js"
+      ],
+      "expected_evidence": [
+        "工具桥测试证明允许工具成功、未授权工具拒绝、身份隔离和敏感字段清洗"
+      ],
+      "fulfills": ["FR-CLI-005", "NFR-CLI-003", "AC-CLI-005"],
+      "output_files": [
+        "src/platform/services/llm/backends/society_tool_dispatcher.ts",
+        "src/platform/services/llm/backends/society_mcp_bridge.ts"
+      ],
+      "test_refs": ["test/platform/society_cli_tool_bridge.test.js"],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "Society bridge wire-level tests passed 5/5 and cumulative CLI protocol tests 26/26; final lifecycle regression separately proves bridge disconnect pauses provider stdin. TypeScript check, production build, and targeted lint passed. Final review found no P0/P1 after fixing active-turn authorization, session persistence ordering, connected socket teardown, worker bidirectional exit, and stdin flowing-mode cleanup. Residual non-blocking risk: persistent provider sessions do not yet receive proactive tool-list change notifications, while execution-time Runtime permission checks remain authoritative. Bun is unavailable, so tests used installed Vitest with isolated config.",
+      "failure_count": 2,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-24-persistent-cli-agent-backends-plan.md",
+      "task_ref": "T-04"
+    },
+    {
+      "id": "feature-provider-managed-runtime",
+      "description": "Runtime 使用 provider-managed CLI 会话执行 Agent turn，同时保持 API 旧路径兼容。",
+      "delivery_type": "interface",
+      "task_summary": "实现 backend factory 和 RuntimeLlm 分流，让 CLI 自己维护上下文与工具循环。",
+      "preconditions": [
+        "feature-codex-app-server",
+        "feature-grok-acp",
+        "feature-society-control-tool-bridge"
+      ],
+      "expected_behavior": [
+        "CLI turn 只发送增量输入，不重放完整 OpenAI-style 历史",
+        "CLI 最终回复进入现有消息、ConversationTurn 和 ContextRecord 持久化",
+        "API backend 继续执行原有 tool_calls 多轮循环"
+      ],
+      "verification_commands": [
+        "bun test test/platform/provider_managed_runtime.test.js test/platform/runtime_llm.test.js"
+      ],
+      "expected_evidence": [
+        "Runtime 测试证明 CLI 单 turn 路径、API 回归、消息持久化和 Society 工具回调"
+      ],
+      "fulfills": [
+        "FR-CLI-001",
+        "FR-CLI-005",
+        "FR-CLI-006",
+        "NFR-CLI-004",
+        "AC-CLI-006",
+        "AC-CLI-008"
+      ],
+      "output_files": [
+        "src/platform/services/llm/backends/backend_factory.ts",
+        "src/platform/core/runtime.ts",
+        "src/platform/runtime/runtime_llm.ts"
+      ],
+      "test_refs": [
+        "test/platform/provider_managed_runtime.test.js",
+        "test/platform/runtime_llm.test.js"
+      ],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "Provider-managed Runtime 分流与后端工厂通过审计：增量 turn、消息/ConversationTurn/ContextRecord 持久化、API 旧路径路由、失败与关闭竞态均有 Vitest 覆盖（5/5）；Codex 6/6、Grok 5/5、foundation 10/10，type-check/build 通过，定向 lint 0 error。原 runtime_llm Bun 套件因环境无 Bun 未加载，归类为环境限制；无 P0/P1，API tool_calls 实现保持未改动。",
+      "failure_count": 0,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-24-persistent-cli-agent-backends-plan.md",
+      "task_ref": "T-05"
+    },
+    {
+      "id": "feature-cli-service-configuration",
+      "description": "CLI transport 配置、扫描、管理 API 和设置界面。",
+      "delivery_type": "presentation",
+      "task_summary": "扩展 service schema 和设置页，使用户能选择 Codex/Grok CLI 并查看认证与健康状态。",
+      "preconditions": ["feature-cli-backend-foundation"],
+      "expected_behavior": [
+        "旧 API service 配置无需修改即可加载",
+        "CLI service 不要求 baseURL/apiKey 且不复制 CLI token",
+        "设置页显示 transport、可执行文件版本、认证状态、进程和 session 健康"
+      ],
+      "verification_commands": [
+        "bun test test/platform/cli_service_config.test.js test/web/settings-llm-config.test.js",
+        "npm --prefix web/modern run build"
+      ],
+      "expected_evidence": [
+        "配置兼容测试和前端构建通过，CLI 状态可见且无秘密暴露"
+      ],
+      "fulfills": ["FR-CLI-006", "FR-CLI-008", "NFR-CLI-004"],
+      "output_files": [
+        "src/platform/services/llm/llm_service_registry.ts",
+        "src/platform/services/llm/external_model_config_scanner.ts",
+        "src/platform/services/http/http_server.ts",
+        "web/modern/src/components/settings/LLMConfigForm.tsx"
+      ],
+      "test_refs": [
+        "test/platform/cli_service_config.test.js",
+        "test/web/settings-llm-config.test.js"
+      ],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "CLI service 配置与管理体验通过审计：旧 API service 自动归一化为 openai-compatible；CLI 无需 baseURL/apiKey，持久化和管理 API 强制清除/白名单过滤认证材料；Codex/Grok 扫描仅探测 executable、version 和登录标记；UI 展示 transport、版本、认证、PID、进程、session/turn 健康。相关回归总计 33/33，root type-check/build 与 web TypeScript/Vite build 通过，新增 scanner/前端/测试定向 lint 0 error；无 P0/P1。",
+      "failure_count": 0,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-24-persistent-cli-agent-backends-plan.md",
+      "task_ref": "T-06"
+    },
+    {
+      "id": "feature-cli-resilience-integration",
+      "description": "CLI 进程恢复、session 恢复、fallback、观测、关闭和端到端门禁。",
+      "delivery_type": "interface",
+      "task_summary": "补齐故障恢复与集成测试，验证常驻性能结构和生产安全边界。",
+      "preconditions": [
+        "feature-provider-managed-runtime",
+        "feature-cli-service-configuration"
+      ],
+      "expected_behavior": [
+        "进程崩溃后恢复原 session 且不重复创建 Society Agent",
+        "CLI 不可用时按配置降级到 API，并明确记录上下文边界",
+        "shutdown 无残留子进程，日志和状态接口提供必要诊断但不泄密"
+      ],
+      "verification_commands": [
+        "bun test test/platform/cli_agent_backends.integration.test.js",
+        "npm run type-check",
+        "npm --prefix web/modern run build"
+      ],
+      "expected_evidence": [
+        "集成夹具证明 PID/session 复用、崩溃恢复、中断、fallback、清理和无密钥持久化"
+      ],
+      "fulfills": [
+        "FR-CLI-007",
+        "NFR-CLI-001",
+        "NFR-CLI-002",
+        "NFR-CLI-003",
+        "AC-CLI-003",
+        "AC-CLI-007"
+      ],
+      "output_files": ["README.md", "config/llmservices_template.json"],
+      "test_refs": ["test/platform/cli_agent_backends.integration.test.js"],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "可靠性与集成门禁通过：聚合集成套件 41/41，覆盖 PID/session 复用、显式 session-not-found replacement、进程恢复、中断、启动/turn 失败 API fallback、上下文边界记录、关闭清理和秘密隔离；root type-check/build、web build、JSON 校验及 diff check 均通过。端到端一致性审计为 PASS_WITH_NOTES：实际默认选择键为 agentBackend.defaultServiceId，与架构迁移示例 defaultTransport 命名不同但行为更精确且 README 已说明；queue wait/first event/tool duration 等细粒度指标尚未全部在管理界面暴露，现有 PID、版本、uptime、restart、session/turn 健康满足本轮必要诊断。",
+      "failure_count": 0,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-24-persistent-cli-agent-backends-plan.md",
+      "task_ref": "T-07"
+    }
+  ],
+  "gates": {
+    "coverage": "passed",
+    "implementation": "passed",
+    "test": "passed",
+    "review": "passed_with_notes",
+    "closure": "passed"
+  }
+}

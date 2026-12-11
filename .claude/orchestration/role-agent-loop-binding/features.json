@@ -1,0 +1,228 @@
+{
+  "schema_version": "1.0",
+  "mission_id": "role-agent-loop-binding",
+  "mission_description": "将 Root、角色和智能体 session 的 Agent Loop 绑定解耦并统一适配 Provider、Codex、Grok。",
+  "status": "completed",
+  "created_at": "2026-08-26T17:10:00+08:00",
+  "updated_at": "2026-08-26T20:24:50+08:00",
+  "features": [
+    {
+      "id": "feature-agent-loop-contract",
+      "description": "统一 Agent Loop 契约、注册表和 Root 配置模型。",
+      "delivery_type": "library",
+      "task_summary": "定义 Provider、Codex、Grok 平级 loop 及 Root 独立配置的持久化边界。",
+      "preconditions": [],
+      "expected_behavior": [
+        "系统暴露 provider、codex、grok 三种稳定 loop",
+        "Root 配置只接受 codex 或 grok",
+        "loop 到具体 service 的解析有明确校验错误"
+      ],
+      "verification_commands": [
+        "bun test test/platform/agent_loop_contract.test.ts",
+        "npm run type-check"
+      ],
+      "expected_evidence": [
+        "契约和配置测试证明 loop 解析、持久化与输入校验符合规则"
+      ],
+      "fulfills": ["FR-LOOP-001", "FR-LOOP-004", "FR-LOOP-005"],
+      "output_files": [
+        "src/platform/services/llm/agent_loops/agent_loop.ts",
+        "src/platform/services/llm/agent_loops/agent_loop_registry.ts",
+        "src/platform/utils/config/config.ts"
+      ],
+      "test_refs": ["test/platform/agent_loop_contract.test.ts"],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "5/5 isolated Vitest tests and root TypeScript check passed. Review found one partial app.local merge issue; fixed by reusing loadApp deep merge and covered by regression test. No P0/P1 findings.",
+      "failure_count": 0,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-26-role-agent-loop-binding-plan.md",
+      "task_ref": "T-01"
+    },
+    {
+      "id": "feature-role-session-binding",
+      "description": "角色默认 loop 与智能体不可变 session 快照。",
+      "delivery_type": "interface",
+      "task_summary": "扩展组织数据、角色工具和 HTTP API，并兼容迁移旧角色与旧智能体。",
+      "preconditions": ["feature-agent-loop-contract"],
+      "expected_behavior": [
+        "创建角色时选择默认 loop",
+        "创建智能体时固化角色 loop/provider 快照",
+        "角色修改不影响既有智能体",
+        "没有智能体级 loop 修改接口"
+      ],
+      "verification_commands": [
+        "bun test test/platform/role_agent_loop_binding.test.ts",
+        "npm run type-check"
+      ],
+      "expected_evidence": [
+        "持久化与 API 测试证明新旧数据、不可变快照和角色更新边界正确"
+      ],
+      "fulfills": [
+        "FR-LOOP-002",
+        "FR-LOOP-003",
+        "BR-LOOP-001",
+        "NFR-LOOP-001",
+        "NFR-LOOP-002"
+      ],
+      "output_files": [
+        "src/types/agent.ts",
+        "src/platform/core/org_primitives.ts",
+        "src/platform/runtime/tool_executor.ts",
+        "src/platform/services/http/http_server.ts"
+      ],
+      "test_refs": ["test/platform/role_agent_loop_binding.test.ts"],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "35/35 related contract, binding and CLI backend tests passed after review fixes; TypeScript and diff check passed. Re-review found no remaining P0/P1 in feature scope.",
+      "failure_count": 1,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-26-role-agent-loop-binding-plan.md",
+      "task_ref": "T-02"
+    },
+    {
+      "id": "feature-agent-loop-runtime-adapters",
+      "description": "Provider、Codex、Grok 统一运行时适配和 cwd 契约。",
+      "delivery_type": "interface",
+      "task_summary": "让 RuntimeLlm 通过统一 adapter 调度三类 loop，并按 session 创建时的任务 workspace 绑定 cwd。",
+      "preconditions": [
+        "feature-agent-loop-contract",
+        "feature-role-session-binding"
+      ],
+      "expected_behavior": [
+        "Provider/Codex/Grok 通过同一接口执行",
+        "Root 使用独立 loop 设置",
+        "普通智能体按创建快照路由",
+        "新 session 显式接收 workspace cwd"
+      ],
+      "verification_commands": [
+        "bun test test/platform/agent_loop_runtime.test.ts test/platform/codex_app_server_backend.test.ts test/platform/grok_acp_backend.test.ts",
+        "npm run type-check"
+      ],
+      "expected_evidence": [
+        "运行时与协议测试证明三类 loop 路由、Root 分离和 cwd 参数正确"
+      ],
+      "fulfills": ["FR-LOOP-001", "FR-LOOP-002", "FR-LOOP-005", "FR-LOOP-006"],
+      "output_files": [
+        "src/platform/services/llm/agent_loops/provider_agent_loop.ts",
+        "src/platform/services/llm/agent_loops/backend_agent_loop.ts",
+        "src/platform/runtime/runtime_llm.ts",
+        "src/platform/core/runtime.ts"
+      ],
+      "test_refs": [
+        "test/platform/agent_loop_runtime.test.ts",
+        "test/platform/codex_app_server_backend.test.ts",
+        "test/platform/grok_acp_backend.test.ts"
+      ],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "Runtime review finding fixed with current-message propagation regression coverage; 40/40 related tests, TypeScript and diff check passed. Re-review found no remaining P0/P1.",
+      "failure_count": 1,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-26-role-agent-loop-binding-plan.md",
+      "task_ref": "T-03"
+    },
+    {
+      "id": "feature-agent-loop-settings-ui",
+      "description": "Root 与角色的真实 Agent Loop 设置界面。",
+      "delivery_type": "presentation",
+      "task_summary": "替换角色 mock 管理并提供 Root Codex/Grok、角色 loop/provider 的可操作配置。",
+      "preconditions": [
+        "feature-agent-loop-contract",
+        "feature-role-session-binding"
+      ],
+      "expected_behavior": [
+        "设置页可保存 Root Codex/Grok 选择",
+        "角色创建先选择默认 loop",
+        "provider loop 可选择已配置 provider",
+        "智能体页面无 loop 修改控件"
+      ],
+      "verification_commands": [
+        "bun test test/web/agent-loop-settings.test.js",
+        "npm --prefix web/modern run build"
+      ],
+      "expected_evidence": [
+        "前端合同测试和构建证明设置使用真实 API 且遵守可编辑边界"
+      ],
+      "fulfills": ["FR-LOOP-001", "FR-LOOP-002", "FR-LOOP-003", "FR-LOOP-004"],
+      "output_files": [
+        "web/modern/src/components/settings/AgentLoopSettings.tsx",
+        "web/modern/src/components/settings/RoleManager.tsx",
+        "web/modern/src/pages/Settings.tsx",
+        "web/modern/src/services/api.ts"
+      ],
+      "test_refs": ["test/web/agent-loop-settings.test.js"],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "16/16 UI contract, role binding and loop contract tests passed; web production build, root TypeScript and diff check passed. Read-only review found no P0/P1 findings in the settings feature scope.",
+      "failure_count": 0,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-26-role-agent-loop-binding-plan.md",
+      "task_ref": "T-04"
+    },
+    {
+      "id": "feature-agent-loop-integration-gate",
+      "description": "Agent Loop 绑定端到端迁移与质量门禁。",
+      "delivery_type": "interface",
+      "task_summary": "执行跨层回归，验证迁移、不可变性、协议 cwd 和配置安全边界。",
+      "preconditions": [
+        "feature-agent-loop-runtime-adapters",
+        "feature-agent-loop-settings-ui"
+      ],
+      "expected_behavior": [
+        "旧组织数据可加载并迁移",
+        "现有 CLI session/fallback 不回归",
+        "所有确认需求都有测试或可定位证据"
+      ],
+      "verification_commands": [
+        "bun test test/platform/role_agent_loop_binding.test.ts test/platform/agent_loop_runtime.test.ts test/web/agent-loop-settings.test.js",
+        "npm run type-check",
+        "npm --prefix web/modern run build",
+        "git diff --check"
+      ],
+      "expected_evidence": ["聚合测试、类型检查、前端构建和审查均通过"],
+      "fulfills": [
+        "AC-LOOP-001",
+        "AC-LOOP-002",
+        "AC-LOOP-003",
+        "AC-LOOP-004",
+        "AC-LOOP-005",
+        "AC-LOOP-006",
+        "AC-LOOP-007"
+      ],
+      "output_files": [
+        "README.md",
+        "docs/features/2026-08-26-role-agent-loop-binding-result.md"
+      ],
+      "test_refs": [
+        "test/platform/role_agent_loop_binding.test.ts",
+        "test/platform/agent_loop_runtime.test.ts",
+        "test/web/agent-loop-settings.test.js"
+      ],
+      "status": "completed",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "End-to-end alignment PASS. 44/44 aggregate Vitest tests, root TypeScript, web production build and diff check passed. Final review found no remaining P0/P1; README, architecture and result documentation were synchronized.",
+      "failure_count": 0,
+      "last_error": null,
+      "worker_ids": [],
+      "plan_doc": "docs/features/2026-08-26-role-agent-loop-binding-plan.md",
+      "task_ref": "T-05"
+    }
+  ],
+  "gates": {
+    "coverage": "passed",
+    "implementation": "passed",
+    "test": "passed",
+    "review": "passed",
+    "closure": "passed"
+  }
+}

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent Society - 智能体协作平台</title>
+  <link rel="stylesheet" href="/web/css/style.css">
+</head>
+<body>
+  <!-- 背景动画层 -->
+  <div class="bg-animation">
+    <div class="gradient-orb orb-1"></div>
+    <div class="gradient-orb orb-2"></div>
+    <div class="gradient-orb orb-3"></div>
+  </div>
+
+  <!-- 主容器 -->
+  <div class="modern-container">
+    <!-- 顶部导航栏 -->
+    <header class="glass-header">
+      <div class="header-left">
+        <div class="logo">
+          <span class="logo-icon">✨</span>
+          <span class="logo-text">Agent Society</span>
+        </div>
+        <nav class="main-nav">
+          <button class="nav-item active" data-view="agents">
+            <span class="nav-icon">🤖</span>
+            <span class="nav-label">智能体</span>
+          </button>
+          <button class="nav-item" data-view="overview">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label">总览</span>
+          </button>
+          <button class="nav-item" data-view="modules">
+            <span class="nav-icon">🔌</span>
+            <span class="nav-label">模块</span>
+          </button>
+          <button class="nav-item" data-view="tasks">
+            <span class="nav-icon">📋</span>
+            <span class="nav-label">任务</span>
+          </button>
+        </nav>
+      </div>
+      <div class="header-right">
+        <div class="search-box">
+          <input type="text" id="global-search" placeholder="搜索智能体、岗位...">
+          <span class="search-icon">🔍</span>
+        </div>
+        <button class="icon-btn" id="settings-btn" title="设置">⚙️</button>
+        <button class="icon-btn" id="artifacts-btn" title="工件">📦</button>
+        <button class="icon-btn" id="theme-btn" title="切换主题">🌙</button>
+      </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <div class="main-content">
+      <!-- 左侧面板 -->
+      <aside class="glass-sidebar">
+        <!-- 智能体列表视图 -->
+        <div id="agents-view" class="view-panel active">
+          <div class="panel-header">
+            <h3>智能体列表</h3>
+            <div class="filter-chips">
+              <button class="chip active" data-filter="all">全部</button>
+              <button class="chip" data-filter="active">活跃中</button>
+              <button class="chip" data-filter="terminated">已终止</button>
+            </div>
+          </div>
+          <div class="sort-controls">
+            <button class="sort-btn" data-sort="activity">活跃度</button>
+            <button class="sort-btn" data-sort="name">名称</button>
+            <button class="sort-btn" data-sort="role">角色</button>
+          </div>
+          <div id="agent-list" class="agent-grid">
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <p>加载中...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 总览视图 -->
+        <div id="overview-view" class="view-panel hidden">
+          <div class="panel-header">
+            <h3>系统总览</h3>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon">🤖</div>
+              <div class="stat-value" id="total-agents">-</div>
+              <div class="stat-label">总智能体</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">⚡</div>
+              <div class="stat-value" id="active-agents">-</div>
+              <div class="stat-label">活跃中</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">💬</div>
+              <div class="stat-value" id="total-messages">-</div>
+              <div class="stat-label">消息总数</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">🎯</div>
+              <div class="stat-value" id="total-roles">-</div>
+              <div class="stat-label">岗位数量</div>
+            </div>
+          </div>
+          <div class="tree-container">
+            <h4>组织架构</h4>
+            <div id="org-tree" class="tree-view"></div>
+          </div>
+        </div>
+
+        <!-- 模块管理视图 -->
+        <div id="modules-view" class="view-panel hidden">
+          <div class="panel-header">
+            <h3>模块管理</h3>
+          </div>
+          <div id="modules-list" class="modules-grid"></div>
+        </div>
+
+        <!-- 任务管理视图 -->
+        <div id="tasks-view" class="view-panel hidden">
+          <div class="panel-header">
+            <h3>任务列表</h3>
+            <div class="task-stats">
+              <span class="task-stat">总计: <strong id="total-tasks-count">0</strong></span>
+              <span class="task-stat">活跃: <strong id="active-tasks-count">0</strong></span>
+            </div>
+            <div class="filter-chips">
+              <button class="chip active" data-filter="all">全部</button>
+              <button class="chip" data-filter="active">进行中</button>
+              <button class="chip" data-filter="completed">已完成</button>
+            </div>
+          </div>
+          <div class="sort-controls">
+            <button class="sort-btn" data-sort="time">时间</button>
+            <button class="sort-btn" data-sort="name">名称</button>
+            <button class="sort-btn" data-sort="status">状态</button>
+          </div>
+          <div id="task-list" class="task-list">
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <p>加载中...</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右侧对话区域 -->
+      <main class="chat-container">
+        <div id="chat-area" class="chat-area">
+          <!-- 默认空状态 -->
+          <div class="empty-state">
+            <div class="empty-icon">🤖</div>
+            <h2>选择一个智能体开始对话</h2>
+            <p>从左侧列表中选择智能体，或创建新的智能体</p>
+          </div>
+        </div>
+
+        <!-- 消息输入栏 -->
+        <div class="message-input-container">
+          <!-- 拖拽手柄 -->
+          <div class="resize-handle" id="resize-handle" title="拖拽调整高度"></div>
+
+          <div class="input-content">
+            <div class="input-toolbar">
+            <button class="tool-btn" id="upload-image-btn" title="上传图片">📷</button>
+            <button class="tool-btn" id="upload-file-btn" title="上传文件">📎</button>
+            <button class="tool-btn" id="emoji-btn" title="表情">😊</button>
+            <div class="divider"></div>
+            <button class="tool-btn" id="code-btn" title="代码块">💻</button>
+            <button class="tool-btn" id="format-btn" title="格式化">✨</button>
+          </div>
+          <div class="input-area">
+            <textarea id="message-input" placeholder="输入消息... (Shift+Enter 换行)" rows="1"></textarea>
+            <button id="send-btn" class="send-btn">
+              <span class="send-icon">📤</span>
+            </button>
+          </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 模态框容器 -->
+  <div id="modal-container" class="modal-overlay hidden">
+    <div class="glass-modal">
+      <div class="modal-header">
+        <h3 id="modal-title">标题</h3>
+        <button class="close-btn" id="modal-close">×</button>
+      </div>
+      <div class="modal-body" id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- JavaScript -->
+  <script src="/web/js/lib/marked.min.js"></script>
+  <script src="/web/js/lib/mermaid.min.js"></script>
+  <script src="/web/js/api.js"></script>
+  <script src="/web/js/performance-utils.js"></script>
+  <script src="/web/js/task-manager.js"></script>
+  <script src="/web/js/app.js"></script>
+</body>
+</html>

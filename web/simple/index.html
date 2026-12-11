@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能体对话查看器</title>
+  <link rel="stylesheet" href="/web/simple/css/style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- 左侧面板：智能体列表 -->
+    <aside class="sidebar">
+      <!-- 顶部工具栏 -->
+      <div class="sidebar-header">
+        <h2>智能体列表</h2>
+        <div class="view-toggle">
+          <button id="view-list-btn" class="toggle-btn active" title="列表视图">📋</button>
+          <button id="view-overview-btn" class="toggle-btn" title="总览视图">🌳</button>
+          <button id="view-modules-btn" class="toggle-btn" title="模块管理">🔌</button>
+        </div>
+        <button id="open-settings-btn" class="settings-btn" title="LLM 设置">⚙️</button>
+        <button id="open-artifacts-btn" class="artifacts-btn" title="工件管理器">📦</button>
+      </div>
+      
+      <!-- 搜索和排序 -->
+      <div class="sidebar-toolbar">
+        <div class="search-input-wrapper">
+          <input type="text" id="search-input" class="search-input" placeholder="按岗位筛选...">
+          <button id="search-clear-btn" class="search-clear-btn" title="清除筛选" style="display: none;">✕</button>
+        </div>
+        <button id="toggle-terminated-btn" class="toggle-terminated-btn" title="显示已终止的智能体">👁️</button>
+        <button id="sort-type-btn" class="sort-type-btn" title="切换排序类型">活跃</button>
+        <button id="sort-btn" class="sort-btn" title="切换排序方向">↓</button>
+      </div>
+      
+      <!-- 智能体列表 -->
+      <div id="agent-list" class="agent-list">
+        <!-- 智能体列表项将通过 JavaScript 动态生成 -->
+        <div class="empty-state" style="color: #888; padding: 20px; text-align: center;">
+          加载中...
+        </div>
+      </div>
+      
+      <!-- 总览面板（默认隐藏） -->
+      <div id="overview-panel" class="overview-panel hidden">
+        <!-- 岗位统计 -->
+        <div id="role-stats" class="role-stats">
+          <!-- 岗位统计将通过 JavaScript 动态生成 -->
+        </div>
+        <!-- 岗位从属关系树 -->
+        <div id="role-tree" class="role-tree">
+          <!-- 岗位从属关系树将通过 JavaScript 动态生成 -->
+        </div>
+        <!-- 智能体组织树 -->
+        <div id="org-tree" class="org-tree">
+          <!-- 组织树将通过 JavaScript 动态生成 -->
+        </div>
+      </div>
+      
+      <!-- 模块管理面板（默认隐藏） -->
+      <div id="modules-panel" class="modules-panel hidden">
+        <div id="modules-list" class="modules-list">
+          <!-- 模块列表将通过 JavaScript 动态生成 -->
+        </div>
+        <div id="module-detail" class="module-detail">
+          <!-- 模块详情将通过 JavaScript 动态生成 -->
+        </div>
+      </div>
+      
+    </aside>
+    
+    <!-- 右侧面板：对话区域 -->
+    <main class="chat-area">
+      <!-- 对话头部 -->
+      <div class="chat-header">
+        <div class="chat-title">
+          <span class="agent-name">请选择一个智能体</span>
+          <span class="agent-role" style="display: none;"></span>
+        </div>
+        <div class="chat-status"></div>
+      </div>
+      
+      <!-- 消息列表 -->
+      <div id="message-list" class="message-list">
+        <div class="empty-state">
+          <p>👈 请从左侧选择一个智能体查看对话</p>
+        </div>
+      </div>
+      
+      <!-- 附件预览区域 -->
+      <div id="attachment-preview" class="attachment-preview-area"></div>
+      
+      <!-- 消息输入区域 -->
+      <div class="chat-input-area">
+        <div class="chat-input-buttons">
+          <button id="image-upload-btn" class="upload-btn" title="上传图片">📷</button>
+          <button id="file-upload-btn" class="upload-btn" title="上传文件">📎</button>
+          <input type="file" id="image-input" accept="image/*" multiple style="display: none;">
+          <input type="file" id="file-input" multiple style="display: none;">
+        </div>
+        <textarea id="chat-input" class="chat-input" placeholder="输入消息（以用户身份发送）..." rows="1"></textarea>
+        <button id="send-btn" class="send-btn">发送</button>
+      </div>
+    </main>
+  </div>
+  
+  <!-- 消息详情弹窗 -->
+  <div id="message-modal" class="modal-overlay hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>消息详情</h3>
+        <button class="modal-close-btn" title="关闭">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body">
+        <!-- 消息详情将通过 JavaScript 动态生成 -->
+      </div>
+    </div>
+  </div>
+  
+  <!-- 智能体详情弹窗 -->
+  <div id="agent-detail-modal" class="modal-overlay hidden">
+    <div class="modal-content agent-detail-modal">
+      <div class="modal-header">
+        <h3>智能体详情</h3>
+        <button class="modal-close-btn" title="关闭">&times;</button>
+      </div>
+      <div id="agent-detail-body" class="modal-body">
+        <!-- 智能体详情将通过 JavaScript 动态生成 -->
+      </div>
+    </div>
+  </div>
+  
+  <!-- 岗位详情弹窗 -->
+  <div id="role-detail-modal" class="modal-overlay hidden">
+    <div class="modal-content role-detail-modal">
+      <div class="modal-header">
+        <h3>岗位详情</h3>
+        <button class="modal-close-btn" title="关闭">&times;</button>
+      </div>
+      <div id="role-detail-body" class="modal-body">
+        <!-- 岗位详情将通过 JavaScript 动态生成 -->
+      </div>
+    </div>
+  </div>
+  
+  <!-- Toast 通知容器 -->
+  <div id="toast-container" class="toast-container"></div>
+  
+  <!-- 工件管理器浮动窗口 -->
+  <div id="artifact-manager-window" class="artifact-window hidden">
+    <div id="artifact-manager">
+      <!-- 工件管理器将通过 JavaScript 动态生成 -->
+    </div>
+  </div>
+  
+  <!-- JavaScript 文件（按依赖顺序加载） -->
+  <!-- 第三方库 -->
+  <script src="/web/js/lib/marked.min.js"></script>
+  <script src="/web/js/lib/mermaid.min.js"></script>
+  <!-- 工具函数 -->
+  <script src="/web/simple/js/utils/sort.js"></script>
+  <script src="/web/simple/js/utils/filter.js"></script>
+  <script src="/web/simple/js/utils/tree.js"></script>
+  <script src="/web/simple/js/utils/image-converter.js"></script>
+  <script src="/web/simple/js/utils/upload-service.js"></script>
+  <!-- API 模块 -->
+  <script src="/web/js/api.js"></script>
+  <!-- 组件 -->
+  <script src="/web/simple/js/components/toast.js"></script>
+  <script src="/web/simple/js/components/error-modal.js"></script>
+  <script src="/web/simple/js/components/llm-settings-modal.js"></script>
+  <script src="/web/simple/js/components/attachment-manager.js"></script>
+  <script src="/web/simple/js/components/agent-list.js"></script>
+  <script type="module" src="/web/simple/js/components/chat-panel.mjs"></script>
+  <script src="/web/simple/js/components/message-modal.js"></script>
+  <script src="/web/simple/js/components/agent-detail-modal.js"></script>
+  <script src="/web/simple/js/components/role-detail-modal.js"></script>
+  <script src="/web/simple/js/components/overview.js"></script>
+  <script src="/web/simple/js/components/modules-panel.js"></script>
+  <script src="/web/simple/js/components/image-viewer.js"></script>
+  <script src="/web/simple/js/utils/json-parser.js"></script>
+  <script src="/web/simple/js/components/json-viewer.js"></script>
+  <script src="/web/simple/js/components/text-viewer.js"></script>
+  <script src="/web/simple/js/components/thumbnail-navigator.js"></script>
+  <!-- 主应用 -->
+  <script type="module" src="/web/simple/js/app.js"></script>
+</body>
+</html>

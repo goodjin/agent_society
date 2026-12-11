@@ -1,0 +1,10 @@
+{
+  "mission_id": "role-agent-loop-binding",
+  "status": "completed",
+  "created_at": "2026-08-26T17:10:00+08:00",
+  "updated_at": "2026-08-26T20:24:50+08:00",
+  "objective": "实现 Root 独立 Agent Loop、角色默认绑定、智能体不可变 session 快照、Provider/Codex/Grok 统一适配和 cwd 契约。",
+  "source_doc": "docs/architecture/2026-08-26-role-agent-loop-binding.md",
+  "last_specialist": "closure-work",
+  "last_output": "全部 5 个 feature 已完成；44/44 聚合测试、TypeScript、Web 构建、diff、审查、对齐与收尾门禁通过。"
+}

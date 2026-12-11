@@ -1,0 +1,379 @@
+{
+  "mission_id": "module-enhancement-milestone-1",
+  "mission_description": "逐模块增强 Agent Society 的可运行、可观察、可管理闭环。",
+  "status": "completed",
+  "created_at": "2026-07-04T08:58:00+08:00",
+  "updated_at": "2026-07-04T13:20:00+08:00",
+  "source_doc": "docs/features/2026-07-04-module-enhancement-milestone-plan.md",
+  "features": [
+    {
+      "id": "m1-001-model-config-live-settings",
+      "description": "设置页接入真实 LLM 配置，并支持扫描/导入外部 Agent 工具模型配置。",
+      "delivery_type": "presentation",
+      "task_summary": "实现模型配置的真实读取、扫描候选、导入和刷新闭环。",
+      "preconditions": [],
+      "expectedBehavior": [
+        "用户能在设置页看到当前系统真实 LLM 服务列表。",
+        "用户能扫描 Codex、Claude Code、OpenCode 的本机配置候选。",
+        "用户能导入候选模型配置，前端不展示完整密钥。"
+      ],
+      "verificationSteps": [
+        "验证设置页展示真实后端 LLM 服务，而不是纯本地 mock 状态。",
+        "验证扫描结果按来源、模型、provider、baseURL 和导入状态展示。",
+        "验证导入后配置写入系统并刷新列表，重复候选不会重复创建。",
+        "验证 scan 响应和日志不泄露完整密钥。"
+      ],
+      "output_files": [
+        "src/platform/services/llm/external_model_config_scanner.ts",
+        "src/platform/services/http/http_server.ts",
+        "web/modern/src/components/settings/LLMConfigForm.tsx",
+        "web/modern/src/services/api.ts",
+        "web/modern/src/types/index.ts"
+      ],
+      "test_refs": [
+        "test/platform/external_model_config_scanner.test.ts",
+        "test/platform/config_external_models_api.test.ts",
+        "test/web/settings-llm-config.test.js"
+      ],
+      "fulfills": ["FR-010", "FR-011"],
+      "plan_doc": "docs/features/2026-07-04-module-enhancement-milestone-plan.md",
+      "task_ref": "M1-001/T-01~T-05",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "PASS：复审确认手工新增、编辑、删除 LLM 服务已走真实 add/update/delete API；保存成功后重新加载后端列表，保存失败返回 false 并保留未保存状态；已掩码 API key 不会回传覆盖真实 key；scan/import 响应与日志测试未泄露完整 token。验证通过：bun test test/web/settings-llm-config.test.js；bun test test/platform/external_model_config_scanner.test.js test/platform/config_external_models_api.test.js；npm run type-check；npm run build --prefix web/modern；git diff --check。非阻塞备注：src/frontend/services/configService.ts 属于旧/支撑前端导出层，仍存在 create/update/delete 返回类型和 HTTP 方法与当前后端路由不完全一致的协作风险，实际 M1-001 设置页使用 web/modern/src/services/api.ts，建议后续清理或补齐该旧 service 的契约测试。",
+      "status": "completed",
+      "worker_session_ids": [
+        "019f2acf-f5d7-70a2-aad7-74319d09a41b",
+        "codex-task-executor-work-m1-001-fix-20260704-1004"
+      ],
+      "execution_result": {
+        "completed_at": "2026-07-04T10:04:12+08:00",
+        "specialist": "task-executor-work",
+        "summary": "设置页已接入真实 LLM service API，后端支持 Codex、Claude Code、OpenCode 外部模型配置扫描和用户确认导入；手工新增、编辑、删除现在通过 add/update/delete API 持久化，成功后刷新列表，失败时保留未保存状态。",
+        "evidence": {
+          "result_doc": "docs/features/2026-07-04-m1-001-model-config-live-settings-result.md",
+          "verification": [
+            "bun test test/web/settings-llm-config.test.js",
+            "bun test test/platform/external_model_config_scanner.test.js test/platform/config_external_models_api.test.js test/web/settings-llm-config.test.js",
+            "npm run type-check",
+            "npm run build --prefix web/modern",
+            "git diff --check"
+          ]
+        },
+        "remaining_risks": [
+          "未做真实线上模型连通性测试；本轮只验证配置扫描、导入和前端确认流程。",
+          "Codex 账户型配置通常不含可复用 API Key，导入后可能仍需用户补全 baseURL 或密钥。",
+          "本轮未做浏览器端手工点击验证；LLM 设置保存逻辑通过服务/状态机级测试和构建验证覆盖。"
+        ]
+      }
+    },
+    {
+      "id": "m1-002-task-submission-observation",
+      "description": "Web UI 提交需求后能观察真实任务、负责人、委托书和结果摘要。",
+      "delivery_type": "presentation",
+      "task_summary": "打通任务提交到任务详情观察的真实前后端闭环。",
+      "preconditions": ["m1-001-model-config-live-settings"],
+      "expectedBehavior": [
+        "用户能在 Web UI 提交任务需求。",
+        "任务列表能展示新任务和真实状态变化。",
+        "任务详情能展示委托书、负责人链路、最近消息和结果摘要。"
+      ],
+      "verificationSteps": [
+        "验证提交需求后后端创建任务并返回可追踪 ID。",
+        "验证任务列表和任务详情使用真实 API 响应。",
+        "验证任务详情展示委托书和负责人信息。",
+        "验证空态、失败态和加载态可见。"
+      ],
+      "output_files": [
+        "src/platform/routes/task_api_handler.ts",
+        "web/modern/src/pages/Tasks.tsx",
+        "web/modern/src/components/tasks/TaskDetailModal.tsx",
+        "web/modern/src/services/api.ts"
+      ],
+      "test_refs": [
+        "test/platform/task_submission_api.test.ts",
+        "test/web/task-submission-observation.test.js"
+      ],
+      "fulfills": ["FR-004", "FR-005", "FR-011", "AC-011-01"],
+      "plan_doc": "docs/features/2026-07-04-module-enhancement-milestone-plan.md",
+      "task_ref": "M1-002/T-01~T-04",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "PASS：未发现 Blocker/Critical。POST /api/tasks 和 POST /api/submit 均优先调用 submitRequirement 并返回可追踪 taskId；任务列表/详情默认走真实 taskStateManager、root 映射、消息缓存和工件存储，前端 service 层做了字段归一化，避免回到 mock 默认路径；Root 尚未委派时详情可展示 pending 任务、最小委托书、Root 链路和空消息态；结果文档如实说明未依赖真实 LLM 出网。审查验证通过：bun test test/platform/task_submission_api.test.ts test/web/task-submission-observation.test.js；bun test test/prd/task_state_acceptance.test.ts；npm run type-check；npm run build --prefix web/modern；git diff --check。非阻塞 Major 备注：createTask 将 submitRequirement 运行时异常统一返回 400/请求数据格式错误，建议后续区分 JSON 解析/校验错误与提交执行失败；新增 web 测试仍有源码字符串检查，建议补组件级交互测试覆盖提交失败、详情失败和空态；额外旧测试 test/platform/http_server.test.js 当前因自身 import 路径 ../src/... 解析失败，未作为 M1-002 回归依据。",
+      "status": "completed",
+      "worker_session_ids": ["019f2ae6-733e-7101-b93a-4683ba721196"],
+      "execution_result": {
+        "completed_at": "2026-07-04T10:20:14+08:00",
+        "specialist": "task-executor-work",
+        "summary": "任务页已接入真实提交入口；后端 POST /api/tasks 和旧 POST /api/submit 走 submitRequirement 创建可追踪任务；列表和详情可从 taskStateManager、负责人映射、消息缓存和工件存储展示真实观察数据。",
+        "evidence": {
+          "result_doc": "docs/features/2026-07-04-m1-002-task-submission-observation-result.md",
+          "verification": [
+            "bun test test/platform/task_submission_api.test.ts test/web/task-submission-observation.test.js",
+            "npm run type-check",
+            "npm run build --prefix web/modern",
+            "git diff --check"
+          ]
+        },
+        "remaining_risks": [
+          "本轮未依赖真实 LLM 出网执行；真实状态流转仍取决于 Root 智能体、模型配置和 runtime 消息处理。",
+          "Root 尚未委派实际负责人时，详情展示最小委托书和 Root 链路；委派后再展示实际负责人、消息和工件。",
+          "本轮用户可见验证以 service/UI 合同测试和前端构建为准，未启动浏览器手工点击。"
+        ]
+      }
+    },
+    {
+      "id": "m1-003-agent-task-control-actions",
+      "description": "为任务和智能体补齐暂停、恢复、取消、重试、终止等基础管理动作。",
+      "delivery_type": "interface",
+      "task_summary": "实现任务/智能体控制动作的后端合同和前端调用边界。",
+      "preconditions": ["m1-002-task-submission-observation"],
+      "expectedBehavior": [
+        "用户能对运行中任务执行取消、重试或恢复。",
+        "用户能对智能体执行暂停、恢复、终止或查看不可操作原因。",
+        "非法状态操作返回明确错误。"
+      ],
+      "verificationSteps": [
+        "验证合法状态下控制动作会改变任务或智能体状态。",
+        "验证非法状态下返回明确错误且不改变状态。",
+        "验证前端按钮状态和确认流程与后端能力一致。"
+      ],
+      "output_files": [
+        "src/platform/routes/task_api_handler.ts",
+        "src/platform/runtime/agent_manager.ts",
+        "web/modern/src/hooks/useAgentMutations.ts",
+        "web/modern/src/hooks/useTaskMutations.ts"
+      ],
+      "test_refs": [
+        "test/platform/agent_task_control_actions.test.ts",
+        "test/web/agent-task-actions.test.js",
+        "test/platform/runtime_messaging_pause.test.ts"
+      ],
+      "fulfills": ["FR-003", "FR-005", "FR-011"],
+      "plan_doc": "docs/features/2026-07-04-module-enhancement-milestone-plan.md",
+      "task_ref": "M1-003/T-01~T-04",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "PASS：复审确认上一轮 Blocker 已修复。RuntimeMessaging._scheduleMessageProcessing 在 receiveNext 前跳过 paused agent，不消费队列；_processAgentMessage 对取出后暂停做二次保护并将消息重新放回队首；_deliverOneRound 也补了 paused 跳过；HTTP agent pause 和 AgentManager.pauseAgent 只中止当前 LLM/写 paused 状态，不再清空普通待处理队列，terminate/cancel 仍保留清队列语义；resume 后保留消息可继续处理。验证通过：bun test test/platform/agent_task_control_actions.test.ts test/web/agent-task-actions.test.js test/platform/runtime_messaging_pause.test.ts；npm run type-check；npm run build --prefix web/modern；git diff b077b07^..8bef79d --check。额外 lint/格式审查：npx eslint 定向运行仍被 runtime_messaging.ts 既有 CRLF/quote/no-unused 等债务挡住，未作为本轮 blocker；npx prettier --check 发现新增 test/platform/agent_task_control_actions.test.ts 未格式化，已在本轮按 Prettier 格式化补齐；其余 M1-003 前端文件和 runtime_messaging_pause.test.ts 通过 Prettier。已处理：AgentDetailModal pause 按钮 tooltip 改为“暂停智能体并中止当前 LLM 调用”，与当前保留普通待处理队列语义一致。非阻塞风险：旧 MessageProcessor 仍存在绕过 paused 状态的 receiveNext 路径，但当前 Runtime.startProcessing 委托 RuntimeMessaging，未看到主运行时使用该旧处理器。",
+      "status": "completed",
+      "worker_session_ids": [
+        "019f2b0d-11c8-71a1-a288-09b46a73bbd6",
+        "codex-task-executor-work-m1-003-20260704",
+        "codex-task-executor-work-m1-003-pause-fix-20260704"
+      ],
+      "execution_result": {
+        "completed_at": "2026-07-04T11:20:00+08:00",
+        "specialist": "task-executor-work",
+        "summary": "任务详情页和智能体详情页已接入暂停、恢复、取消、重试、终止等基础管理动作；后端返回状态守卫、明确非法状态错误、availableActions/unavailableReasons，前端按钮和确认流程按后端能力启用。",
+        "evidence": {
+          "result_doc": "docs/features/2026-07-04-m1-003-agent-task-control-actions-result.md",
+          "verification": [
+            "bun test test/platform/agent_task_control_actions.test.ts test/web/agent-task-actions.test.js test/platform/runtime_messaging_pause.test.ts",
+            "npm run type-check",
+            "npm run build --prefix web/modern",
+            "git diff --check"
+          ]
+        },
+        "remaining_risks": [
+          "任务 resume/retry 为最小运行时合同：更新 taskState 并向 owner/root 投递继续处理消息，真实继续执行依赖当前 runtime 消息循环和 owner agent 存活。",
+          "任务 pause 只暂停 taskState，不冻结已经进入同步执行中的代码块；cancel 会清队列并尝试中止 owner LLM。",
+          "智能体 pause 只中止当前 LLM 并保留未消费队列；resume 后继续处理依赖 RuntimeMessaging 调度循环运行。"
+        ]
+      }
+    },
+    {
+      "id": "m1-004-message-artifact-inspector",
+      "description": "展示真实消息流、跨智能体协作过程和工件引用/预览。",
+      "delivery_type": "presentation",
+      "task_summary": "实现消息流与工件引用的可观察管理界面。",
+      "preconditions": ["m1-002-task-submission-observation"],
+      "expectedBehavior": [
+        "用户能按任务、智能体和消息类型过滤真实消息。",
+        "用户能从任务详情跳转到关联工件。",
+        "用户能预览常见工件并看到引用元数据。"
+      ],
+      "verificationSteps": [
+        "验证消息页使用真实消息 API 数据。",
+        "验证过滤条件能稳定定位任务和智能体消息。",
+        "验证工件引用不携带全文但能在授权时预览内容。",
+        "验证无权限、缺失和版本冲突状态可见。"
+      ],
+      "output_files": [
+        "src/platform/services/message/message_store.ts",
+        "src/platform/services/artifact/artifact_manager.ts",
+        "web/modern/src/pages/Messages.tsx",
+        "web/modern/src/pages/Artifacts.tsx",
+        "web/modern/src/services/artifacts.ts"
+      ],
+      "test_refs": [
+        "test/platform/message_artifact_inspector.test.ts",
+        "test/web/message-artifact-inspector.test.js"
+      ],
+      "fulfills": ["FR-006", "FR-008", "FR-011"],
+      "plan_doc": "docs/features/2026-07-04-module-enhancement-milestone-plan.md",
+      "task_ref": "M1-004/T-01~T-04",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "PASS：复审确认 /api/messages 不再序列化原始 payload 全文到 content，payload 中 content/blob/base64/text/data/raw/message/body/buffer/bytes 等字段递归脱敏，工件全文只能通过 /api/artifacts/:id 并经过 expectedVersion 与 ACL/principalId 检查后读取；Artifacts 页面在详情请求失败时保留 forbidden/missing/conflict preview 状态；消息过滤、工件引用和任务详情跳转接入真实 API，未混入 M1-003 控制动作或 M1-005 上下文/记忆。验证通过：bun test test/platform/message_artifact_inspector.test.ts test/web/message-artifact-inspector.test.js；npm run type-check；npm run build --prefix web/modern；git diff --check d6f7d67..bac71bf。非阻塞备注：完整登录态主体解析仍不在本轮范围内，当前沿用 principalId 查询参数的最小 ACL 合同；Web 测试仍保留少量源码字符串合同检查，但关键脱敏与 forbidden/missing/conflict 已有行为断言覆盖。",
+      "status": "completed",
+      "worker_session_ids": [
+        "019f2af4-5431-7e30-8ba1-1b7c0710f8d0",
+        "codex-task-executor-work-m1-004-20260704-1036",
+        "codex-task-executor-work-m1-004-review-fix-20260704-1047"
+      ],
+      "execution_result": {
+        "completed_at": "2026-07-04T10:47:47+08:00",
+        "specialist": "task-executor-work",
+        "summary": "修复消息观察 API 的 payload 脱敏和 contentPreview 合同，避免原始工件全文通过 /api/messages 暴露；修复工件详情失败时前端保留 forbidden/missing/conflict 预览状态；补充行为测试覆盖泄露回归和错误态可见性。",
+        "evidence": {
+          "result_doc": "docs/features/2026-07-04-m1-004-message-artifact-inspector-result.md",
+          "verification": [
+            "bun test test/platform/message_artifact_inspector.test.ts test/web/message-artifact-inspector.test.js",
+            "npm run type-check",
+            "npm run build --prefix web/modern",
+            "git diff --check"
+          ]
+        },
+        "remaining_risks": [
+          "权限检查沿用当前工件 meta.acl.read 的最小合同，未接入完整登录态主体解析。",
+          "版本冲突基于 expectedVersion 查询参数与当前 metadata.version 比对。",
+          "本轮未启动真实 LLM 出网任务；用户可见验证以服务级和前端构建/源码合同测试为准。"
+        ]
+      }
+    },
+    {
+      "id": "m1-005-context-memory-panel",
+      "description": "在智能体详情中展示上下文使用、压缩动作、历史摘要和记忆入口。",
+      "delivery_type": "presentation",
+      "task_summary": "把上下文和记忆管理能力暴露为可观察、可操作的管理面板。",
+      "preconditions": ["m1-004-message-artifact-inspector"],
+      "expectedBehavior": [
+        "用户能看到智能体上下文使用情况。",
+        "用户能触发上下文压缩并看到结果或失败原因。",
+        "用户能查看当前任务或智能体的历史摘要入口。"
+      ],
+      "verificationSteps": [
+        "验证上下文状态 API 返回使用量、限制和压缩建议。",
+        "验证压缩动作成功和失败路径都有明确结果。",
+        "验证智能体详情页显示上下文状态并可触发压缩。"
+      ],
+      "output_files": [
+        "src/platform/services/conversation/conversation_manager.ts",
+        "src/platform/services/memory/index.ts",
+        "web/modern/src/components/agents/AgentDetailModal.tsx",
+        "web/modern/src/services/api.ts"
+      ],
+      "test_refs": [
+        "test/platform/context_memory_panel.test.ts",
+        "test/web/context-memory-panel.test.js"
+      ],
+      "fulfills": ["NFR-004", "NFR-006", "FR-003", "FR-011"],
+      "plan_doc": "docs/features/2026-07-04-module-enhancement-milestone-plan.md",
+      "task_ref": "M1-005/T-01~T-04",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "status": "completed",
+      "audit_notes": "PASS：复审 58c5eae 确认已修复 fbdbd0b 审查失败项。MemorySystem.getMemoryOverview 不再读取 .md 正文、不返回 headings；/api/agent/:agentId/context 的 memory.entries 仅包含 id/title/filename/size/updatedAt 文件级元数据。平台测试覆盖 Secret Project、FULL_MEMORY_CONTENT 与 headings 不泄漏；Web 测试已升级为可执行行为测试，覆盖 endpoint/method/body、loading/error/success 和 compress 成功/失败路径。压缩动作、上下文状态、历史摘要入口语义仍成立。",
+      "worker_session_ids": [
+        "codex-task-executor-work-m1-005-context-memory-panel-20260704"
+      ],
+      "execution_result": {
+        "completed_at": "2026-07-04T12:05:00+08:00",
+        "specialist": "task-executor-work",
+        "summary": "新增并修复智能体上下文与记忆管理面板：后端暴露安全上下文状态和压缩 API，记忆入口只返回文件级安全元数据，前端智能体详情展示 token 使用、压缩建议、历史摘要和记忆入口，并可触发手动压缩。",
+        "evidence": {
+          "result_doc": "docs/features/2026-07-04-m1-005-context-memory-panel-result.md",
+          "verification": [
+            "bun test test/platform/context_memory_panel.test.ts test/web/context-memory-panel.test.js",
+            "npm run type-check",
+            "npm run build --prefix web/modern",
+            "git diff --check"
+          ]
+        },
+        "remaining_risks": [
+          "手动压缩使用前端生成的管理摘要，未调用 LLM 生成语义级历史总结。",
+          "记忆入口只返回文件级摘要和标题，不提供正文读取或编辑能力。",
+          "上下文面板依赖 ConversationManager 内存中已有会话；无会话时 API 返回 conversation_not_found。"
+        ]
+      }
+    },
+    {
+      "id": "m1-006-runtime-health-monitoring",
+      "description": "展示 runtime 健康、关键错误、可用性和性能基线趋势。",
+      "delivery_type": "presentation",
+      "task_summary": "把性能基线和运行健康推进到管理界面可见状态。",
+      "preconditions": [
+        "m1-003-agent-task-control-actions",
+        "m1-004-message-artifact-inspector"
+      ],
+      "expectedBehavior": [
+        "用户能在 Monitoring 页面看到真实 runtime 健康摘要。",
+        "用户能看到消息吞吐、延迟、错误计数和最近失败。",
+        "页面区分测试基线指标和当前运行态指标。"
+      ],
+      "verificationSteps": [
+        "验证健康摘要 API 返回 runtime、消息、任务、错误和性能指标。",
+        "验证 Monitoring 页面不再以关键 mock 作为默认展示。",
+        "验证指标缺失、采样失败和健康降级时用户能看到明确状态。"
+      ],
+      "output_files": [
+        "src/platform/services/monitoring/index.ts",
+        "src/platform/services/http/http_server.ts",
+        "web/modern/src/pages/Monitoring.tsx",
+        "web/modern/src/hooks/useMetrics.ts"
+      ],
+      "test_refs": [
+        "test/platform/runtime_health_monitoring.test.ts",
+        "test/web/runtime-health-monitoring.test.js"
+      ],
+      "fulfills": ["NFR-001", "NFR-002", "NFR-003", "NFR-005", "FR-011"],
+      "plan_doc": "docs/features/2026-07-04-module-enhancement-milestone-plan.md",
+      "task_ref": "M1-006/T-01~T-04",
+      "result_doc": "docs/features/2026-07-04-m1-006-runtime-health-monitoring-result.md",
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "PASS：复审 f207b8e 已确认修复 5dde0d2 失败项。errors.recent[].summary 不再从 raw error/log/task message/description/stack/payload 派生文本，改为 Task failed、Runtime error reported、Message retry failed 等固定安全类别；仅保留 source、level、timestamp、taskId/agentId/messageId、attempt/maxRetries 等安全元数据。平台测试已覆盖 API/JSON 级泄漏回归，Web 测试已改为 fetchRuntimeHealthSummary 成功/失败行为测试；指定测试、type-check、diff-check 均通过。",
+      "status": "completed",
+      "actual_result": {
+        "implemented_files": [
+          "src/platform/services/monitoring/runtime_health.ts",
+          "src/platform/services/monitoring/index.ts",
+          "src/platform/services/http/http_server.ts",
+          "web/modern/src/hooks/useMetrics.ts",
+          "web/modern/src/pages/Monitoring.tsx",
+          "test/platform/runtime_health_monitoring.test.ts",
+          "test/web/runtime-health-monitoring.test.js",
+          "docs/features/2026-07-04-m1-006-runtime-health-monitoring-result.md"
+        ],
+        "verification": [
+          "bun test test/platform/runtime_health_monitoring.test.ts test/web/runtime-health-monitoring.test.js",
+          "npm run type-check",
+          "npm run build --prefix web/modern",
+          "git diff --check"
+        ],
+        "remaining_risks": [
+          "资源指标依赖 live runtime 暴露 resourceMonitor 或 _resourceMonitor。",
+          "运行态性能指标依赖 live runtime 暴露 performanceMetricsCollector。",
+          "测试基线只读取已持久化的 test:perf JSON 报告；缺失时显示 missing。"
+        ],
+        "review_fix": {
+          "commit_base": "5dde0d2",
+          "description": "Sanitized runtime health recent failure summaries and strengthened platform/web regression tests.",
+          "verification": [
+            "bun test test/platform/runtime_health_monitoring.test.ts test/web/runtime-health-monitoring.test.js",
+            "npm run type-check",
+            "npm run build --prefix web/modern",
+            "git diff --check"
+          ]
+        }
+      }
+    }
+  ],
+  "gates": {
+    "planning": "passed",
+    "implementation": "passed",
+    "test": "passed",
+    "review": "passed",
+    "archive": "completed"
+  }
+}

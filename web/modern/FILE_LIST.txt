@@ -1,0 +1,92 @@
+前端项目创建文件清单
+=====================================
+
+项目路径: /Users/cat/gitee/agent_society/web/modern/
+
+一、数据查询 Hooks (src/hooks/)
+=====================================
+1. useAgents.ts
+   - useAgents() - 分页查询智能体列表
+   - useAgent(id) - 查询单个智能体
+   - useAgentStats() - 查询智能体统计信息
+
+2. useTasks.ts
+   - useTasks() - 分页查询任务列表
+   - useTask(id) - 查询单个任务
+   - useTaskStats() - 查询任务统计信息
+   - useRecentTasks() - 查询最近任务
+
+3. useArtifacts.ts
+   - useArtifacts() - 分页查询工件列表
+   - useArtifact(id) - 查询单个工件
+   - useArtifactTypes() - 查询工件类型
+   - useArtifactStats() - 查询工件统计信息
+
+4. useMetrics.ts
+   - useSystemMetrics() - 系统指标
+   - usePerformanceMetrics() - 性能指标
+   - useAgentMetrics() - 智能体指标
+   - useHistoricalMetrics() - 历史指标数据
+
+5. useConfig.ts
+   - useSystemConfig() - 系统配置
+   - useLLMConfig() - LLM 配置
+   - useSecurityConfig() - 安全配置
+   - useConfig() - 所有配置
+
+二、数据变更 Hooks (src/hooks/)
+=====================================
+6. useAgentMutations.ts
+   - createAgent() - 创建智能体
+   - updateAgent() - 更新智能体
+   - deleteAgent() - 删除智能体
+   - startAgent() - 启动智能体
+   - stopAgent() - 停止智能体
+
+7. useTaskMutations.ts
+   - createTask() - 创建任务
+   - updateTask() - 更新任务
+   - deleteTask() - 删除任务
+   - cancelTask() - 取消任务
+   - retryTask() - 重试任务
+   - assignTask() - 分配任务
+
+8. useArtifactMutations.ts
+   - uploadArtifact() - 上传工件
+   - updateArtifact() - 更新工件
+   - deleteArtifact() - 删除工件
+   - downloadArtifact() - 下载工件
+   - shareArtifact() - 分享工件
+
+三、模拟 API 数据 (src/mocks/)
+=====================================
+9. agents.ts - 智能体模拟数据 (8个智能体)
+10. tasks.ts - 任务模拟数据 (10个任务)
+11. artifacts.ts - 工件模拟数据 (12个工件)
+12. metrics.ts - 监控指标模拟数据
+13. index.ts - 模块导出索引
+
+四、更新的页面文件 (src/pages/)
+=====================================
+14. Dashboard.updated.tsx - 使用 useMetrics 和 useRecentTasks
+15. Agents.updated.tsx - 使用 useAgents 和 useAgentStats
+16. Tasks.updated.tsx - 使用 useTasks 和 useTaskStats
+17. Artifacts.updated.tsx - 使用 useArtifacts 和 useArtifactStats
+
+五、其他文件
+=====================================
+18. src/hooks/index.ts - 已更新,导出所有新 Hooks
+19. src/hooks/INSTALL_NOTES.md - 详细的安装和使用说明
+20. CREATED_FILES.md - 文件创建完成报告
+
+=====================================
+总计: 20 个文件
+=====================================
+
+需要安装的依赖:
+- @tanstack/react-query
+- react-hot-toast
+
+安装命令:
+cd /Users/cat/gitee/agent_society/web/modern
+npm install @tanstack/react-query react-hot-toast

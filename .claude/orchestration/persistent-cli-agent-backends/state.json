@@ -1,0 +1,10 @@
+{
+  "mission_id": "persistent-cli-agent-backends",
+  "status": "completed",
+  "created_at": "2026-08-24T16:23:24+08:00",
+  "updated_at": "2026-08-26T16:36:44+08:00",
+  "objective": "将 Codex CLI app-server 与 Grok CLI ACP 常驻会话改造为 Agent Society 的主要 Agent 后端，复用本机登录态和原生能力，并保留 API 兼容与降级路径。",
+  "source_doc": "docs/architecture/2026-08-24-persistent-cli-agent-backends.md",
+  "last_specialist": "closure-work",
+  "last_output": "任务已完成：7/7 features 通过实现、测试与审查门禁；CLI 恢复、API fallback、健康观测、关闭清理及安全边界由 41/41 聚合集成测试验证。端到端一致性为 PASS_WITH_NOTES，保留 defaultServiceId 与架构迁移示例命名差异、细粒度时延指标未完全暴露两项非阻断备注。"
+}

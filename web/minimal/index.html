@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能体对话查看器 - 简化版</title>
+  <link rel="stylesheet" href="/web/minimal/css/style.css">
+</head>
+<body>
+  <div class="minimal-container">
+    <!-- 顶部导航栏 -->
+    <header class="minimal-header">
+      <h1>智能体对话 - 简化版</h1>
+      <div class="header-actions">
+        <a href="/web/" class="nav-link">返回完整版</a>
+        <button id="refresh-btn" class="btn-secondary">刷新</button>
+      </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <div class="minimal-content">
+      <!-- 左侧：智能体列表 -->
+      <aside class="agent-sidebar">
+        <div class="sidebar-toolbar">
+          <h3>智能体列表</h3>
+          <input type="text" id="search-input" class="search-input" placeholder="搜索智能体...">
+        </div>
+        <div id="agent-list" class="agent-list">
+          <div class="loading">加载中...</div>
+        </div>
+      </aside>
+
+      <!-- 右侧：对话区域 -->
+      <main class="chat-main">
+        <div id="chat-container" class="chat-container">
+          <div class="empty-state">
+            <p>请从左侧选择一个智能体查看对话</p>
+          </div>
+        </div>
+
+        <!-- 消息输入 -->
+        <div class="chat-input-bar">
+          <textarea id="chat-input" placeholder="输入消息..." rows="2"></textarea>
+          <button id="send-btn" class="btn-primary">发送</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- JavaScript 文件 -->
+  <script src="/web/js/lib/marked.min.js"></script>
+  <script src="/web/js/api.js"></script>
+  <script src="/web/minimal/js/app.js"></script>
+</body>
+</html>

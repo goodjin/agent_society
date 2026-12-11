@@ -1,0 +1,27 @@
+# LLM 服务用户配置示例
+#
+# 将此文件复制到 ~/.agent-society/llm_services.json 并填入你的配置
+#
+# 配置路径: ~/.agent-society/llm_services.json
+# 注意: 不要将包含真实 API Key 的配置文件提交到 Git！
+
+{
+  "version": "1.0",
+  "services": [
+    {
+      "id": "text-model",
+      "weight": 100,
+      "apiKey": "在这里填入你的 API Key（如果需要）"
+    },
+    {
+      "id": "vision-model",
+      "weight": 100,
+      "apiKey": "在这里填入你的 API Key（如果需要）"
+    },
+    {
+      "id": "low-cost-model",
+      "weight": 50,
+      "apiKey": "在这里填入你的 API Key（如果需要）"
+    }
+  ]
+}

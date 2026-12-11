@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+package-lock.json
+bun.lock
+yarn.lock
+pnpm-lock.yaml
+
+# Build outputs
+dist/
+build/
+*.min.js
+*.min.css
+
+# Generated files
+coverage/
+.nyc_output/
+*.tsbuildinfo
+
+# Data and runtime
+agent-society-data/
+logs/
+backups/
+runtime/
+
+# Config files that shouldn't be formatted
+*.lock
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Documentation
+docs/generated/
+
+# Temporary files
+*.tmp
+.temp/
+test-temp/

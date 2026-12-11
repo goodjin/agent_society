@@ -1,0 +1,134 @@
+/**
+ * 简化测试：验证会话历史是否被正确提交给大模型
+ * 不依赖实际运行完整系统，只测试核心逻辑
+ */
+
+import { ConversationManager } from "../src/platform/services/conversation/conversation_manager.js";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { writeFile, mkdir, unlink, readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+async function test() {
+  console.log("=== 测试：会话历史是否被正确加载和使用 ===\n");
+
+  const testAgentId = "test-agent-simple";
+  const conversationsDir = path.join(__dirname, "agent-society-data", "runtime", "conversations-test");
+
+  // 清理之前的测试数据
+  const testFilePath = path.join(conversationsDir, `${testAgentId}.json`);
+  if (existsSync(testFilePath)) {
+    await unlink(testFilePath);
+    console.log("✓ 清理旧测试数据\n");
+  }
+
+  // 阶段1：创建会话并保存
+  console.log("【阶段1】创建并保存会话\n");
+
+  const conversations1 = new Map();
+  const manager1 = new ConversationManager({
+    conversations: conversations1,
+    conversationsDir
+  });
+
+  // 模拟创建会话
+  manager1.ensureConversation(testAgentId, "系统提示词：你是测试助手");
+
+  const conv1 = conversations1.get(testAgentId);
+  console.log(`初始会话消息数: ${conv1.length}`);
+  console.log(`[0] ${conv1[0].role}: ${conv1[0].content.substring(0, 50)}...\n`);
+
+  // 添加一些对话
+  conv1.push({ role: "user", content: "我的名字是李四" });
+  conv1.push({ role: "assistant", content: "好的，我记住了，你的名字是李四" });
+  conv1.push({ role: "user", content: "我喜欢吃苹果" });
+  conv1.push({ role: "assistant", content: "收到，你喜欢吃苹果" });
+
+  console.log(`添加对话后消息数: ${conv1.length}`);
+  conv1.slice(1).forEach((msg, i) => {
+    console.log(`[${i + 1}] ${msg.role}: ${msg.content}`);
+  });
+  console.log();
+
+  // 保存到磁盘
+  await manager1.persistConversationNow(testAgentId);
+  console.log("✓ 会话已保存到磁盘\n");
+
+  // 验证文件内容
+  const savedData = JSON.parse(await readFile(testFilePath, "utf8"));
+  console.log(`磁盘文件中的消息数: ${savedData.messages.length}`);
+  console.log(`✓ 磁盘文件验证通过\n`);
+
+  // 阶段2：模拟重启，加载会话
+  console.log("【阶段2】模拟重启，加载会话\n");
+
+  const conversations2 = new Map();
+  const manager2 = new ConversationManager({
+    conversations: conversations2,
+    conversationsDir
+  });
+
+  // 加载所有会话
+  const loadResult = await manager2.loadAllConversations();
+  console.log(`✓ 加载完成: ${loadResult.loaded} 个会话\n`);
+
+  // 检查加载的会话
+  const loadedConv = conversations2.get(testAgentId);
+  console.log(`加载后的消息数: ${loadedConv ? loadedConv.length : 0}`);
+
+  if (loadedConv) {
+    console.log("\n加载的会话内容:");
+    loadedConv.forEach((msg, i) => {
+      const content = msg.content.substring(0, 60);
+      console.log(`[${i}] ${msg.role}: ${content}${msg.content.length > 60 ? '...' : ''}`);
+    });
+    console.log();
+  }
+
+  // 阶段3：测试 ensureConversation 是否使用历史会话
+  console.log("【阶段3】测试 ensureConversation 是否保留历史\n");
+
+  const finalConv = manager2.ensureConversation(testAgentId, "新的系统提示词：你依然是测试助手");
+
+  console.log(`ensureConversation 返回的消息数: ${finalConv.length}`);
+
+  if (finalConv.length > 1) {
+    console.log("\n✓✓✓ 成功！历史会话被保留！\n");
+    console.log("最终会话内容:");
+    finalConv.forEach((msg, i) => {
+      const content = msg.content.substring(0, 60);
+      console.log(`[${i}] ${msg.role}: ${content}${msg.content.length > 60 ? '...' : ''}`);
+    });
+
+    // 验证关键消息是否还在
+    const hasUserName = finalConv.some(msg =>
+      msg.content && msg.content.includes && msg.content.includes("李四")
+    );
+
+    const hasApple = finalConv.some(msg =>
+      msg.content && msg.content.includes && msg.content.includes("苹果")
+    );
+
+    console.log();
+    console.log(`包含"李四": ${hasUserName ? '✓ 是' : '✗ 否'}`);
+    console.log(`包含"苹果": ${hasApple ? '✓ 是' : '✗ 否'}`);
+
+    if (hasUserName && hasApple) {
+      console.log("\n✓✓✓ 完美！所有历史消息都被正确保留！\n");
+      console.log("结论：会话历史会被正确加载并提交给大模型。\n");
+    } else {
+      console.log("\n✗✗✗ 警告：部分历史消息丢失！\n");
+    }
+  } else {
+    console.log("\n✗✗✗ 失败！历史会话未被保留！");
+    console.log("只有系统提示词，历史消息丢失了！\n");
+  }
+
+  // 清理测试数据
+  await unlink(testFilePath);
+  console.log("✓ 清理测试数据完成");
+}
+
+test().catch(console.error);

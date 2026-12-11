@@ -1,0 +1,20 @@
+{
+  "name": "@runtime/core",
+  "version": "1.0.0",
+  "description": "Runtime Core Module - 智能体运行时核心系统",
+  "main": "index.js",
+  "type": "module",
+  "keywords": [
+    "runtime",
+    "agent",
+    "lifecycle",
+    "messaging",
+    "tools"
+  ],
+  "author": "Runtime Engineer",
+  "license": "MIT",
+  "dependencies": {
+    "uuid": "^9.0.0",
+    "eventemitter3": "^5.0.1"
+  }
+}

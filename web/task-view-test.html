@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>任务管理界面 - 独立测试</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      color: #333;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+    }
+
+    .test-tasks {
+      margin: 30px 0;
+    }
+
+    .task-item {
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .task-item:hover {
+      border-color: #667eea;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+    }
+
+    .status {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+      margin-left: 10px;
+    }
+
+    .status.pending { background: #fff3cd; color: #ffc107; }
+    .status.active { background: #e3f2fd; color: #2196f3; }
+    .status.completed { background: #e8f5e9; color: #4caf50; }
+
+    .info {
+      color: #666;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      padding: 30px;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .close-btn {
+      font-size: 24px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      width: 30px;
+      height: 30px;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      margin: 5px;
+    }
+
+    .btn-primary { background: #667eea; color: white; }
+    .btn-secondary { background: #e0e0e0; color: #333; }
+
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-family: inherit;
+      resize: vertical;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📋 任务管理界面测试</h1>
+    <p class="subtitle">测试前端任务列表和详情功能</p>
+
+    <div class="test-tasks">
+      <h3>模拟任务列表</h3>
+      <div id="task-list"></div>
+    </div>
+
+    <div class="actions">
+      <h3>测试功能</h3>
+      <button class="btn btn-primary" onclick="loadTestTasks()">加载测试数据</button>
+      <button class="btn btn-secondary" onclick="clearTasks()">清空列表</button>
+    </div>
+  </div>
+
+  <!-- 模态框 -->
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-title">任务详情</h2>
+        <button class="close-btn" onclick="closeModal()">×</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    // 测试数据
+    const testTasks = [
+      {
+        id: 'task-001',
+        name: '生成月度销售报告',
+        status: 'completed',
+        createdAt: new Date(Date.now() - 3600000).toISOString(),
+        agentId: 'agent-prog',
+        agentName: '程序员',
+        artifactsCount: 3
+      },
+      {
+        id: 'task-002',
+        name: '数据分析',
+        status: 'active',
+        createdAt: new Date(Date.now() - 7200000).toISOString(),
+        agentId: 'agent-analyst',
+        agentName: '数据分析师',
+        artifactsCount: 1
+      },
+      {
+        id: 'task-003',
+        name: '创建用户界面',
+        status: 'pending',
+        createdAt: new Date(Date.now() - 10000).toISOString(),
+        agentId: 'agent-designer',
+        agentName: '设计师',
+        artifactsCount: 0
+      }
+    ];
+
+    // 渲染任务列表
+    function renderTasks(tasks) {
+      const container = document.getElementById('task-list');
+
+      if (tasks.length === 0) {
+        container.innerHTML = '<p style="color: #999;">暂无任务</p>';
+        return;
+      }
+
+      container.innerHTML = tasks.map(task => `
+        <div class="task-item" onclick="showTaskDetail('${task.id}')">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <strong>${task.name}</strong>
+            <span class="status ${task.status}">
+              ${task.status === 'completed' ? '✅ 已完成' :
+                task.status === 'active' ? '🔄 进行中' : '⏳ 等待中'}
+            </span>
+          </div>
+          <div class="info">
+            🤖 ${task.agentName} • 🕒 ${formatTimeAgo(task.createdAt)} • 📎 ${task.artifactsCount} 个工件
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 显示任务详情
+    function showTaskDetail(taskId) {
+      const task = testTasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      document.getElementById('modal-title').textContent = task.name;
+
+      document.getElementById('modal-body').innerHTML = `
+        <div class="detail-section">
+          <h4>基本信息</h4>
+          <p><strong>状态：</strong><span class="status ${task.status}">
+            ${task.status === 'completed' ? '✅ 已完成' :
+              task.status === 'active' ? '🔄 进行中' : '⏳ 等待中'}
+          </span></p>
+          <p><strong>创建时间：</strong>${formatDateTime(task.createdAt)}</p>
+          <p><strong>执行智能体：</strong>${task.agentName} (${task.agentId})</p>
+        </div>
+
+        <div class="detail-section">
+          <h4>操作</h4>
+          <button class="btn btn-primary" onclick="resendTask('${task.id}')">🔄 重新发送</button>
+          <button class="btn btn-secondary" onclick="copyTaskInfo('${task.id}')">📋 复制信息</button>
+        </div>
+
+        <div class="detail-section">
+          <h4>增加提示词重新发送</h4>
+          <textarea id="additional-prompt-${task.id}" placeholder="输入额外的要求或修改建议..."></textarea>
+          <button class="btn btn-primary" onclick="resendWithPrompt('${task.id}')">发送</button>
+        </div>
+      `;
+
+      document.getElementById('modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('active');
+    }
+
+    function loadTestTasks() {
+      renderTasks(testTasks);
+    }
+
+    function clearTasks() {
+      document.getElementById('task-list').innerHTML = '';
+    }
+
+    function resendTask(taskId) {
+      alert('重新发送任务: ' + taskId + '\n（功能需要后端API支持）');
+    }
+
+    function resendWithPrompt(taskId) {
+      const textarea = document.getElementById(`additional-prompt-${taskId}`);
+      const prompt = textarea ? textarea.value.trim() : '';
+
+      if (!prompt) {
+        alert('请输入额外的提示词');
+        return;
+      }
+
+      alert('重新发送任务（含额外提示词）: ' + taskId + '\n提示词: ' + prompt + '\n（功能需要后端API支持）');
+    }
+
+    function copyTaskInfo(taskId) {
+      const task = testTasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      const info = `任务: ${task.name}\n状态: ${task.status}\n智能体: ${task.agentName}`;
+
+      navigator.clipboard.writeText(info).then(() => {
+        alert('任务信息已复制到剪贴板');
+      }).catch(err => {
+        alert('复制失败');
+      });
+    }
+
+    function formatTimeAgo(dateStr) {
+      const date = new Date(dateStr);
+      const now = new Date();
+      const diff = Math.floor((now - date) / 1000);
+
+      if (diff < 60) return '刚刚';
+      if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`;
+      return formatDateTime(dateStr);
+    }
+
+    function formatDateTime(dateStr) {
+      const date = new Date(dateStr);
+      return date.toLocaleString('zh-CN');
+    }
+
+    // 关闭模态框（点击外部）
+    document.getElementById('modal').addEventListener('click', (e) => {
+      if (e.target.id === 'modal') {
+        closeModal();
+      }
+    });
+
+    // 初始加载
+    loadTestTasks();
+  </script>
+</body>
+</html>

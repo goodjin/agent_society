@@ -1,0 +1,92 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Start Agent Society (Node)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/start.js",
+      "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "node",
+      "console": "integratedTerminal",
+      "internalConsoleOptions": "neverOpen",
+      "env": {
+        "NODE_ENV": "development",
+        "PORT": "3000",
+        "LOG_LEVEL": "debug",
+        "LOG_CONSOLE": "true"
+      },
+      "args": []
+    },
+    {
+      "name": "Start Agent Society (Bun)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/start.js",
+      "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "bun",
+      "console": "integratedTerminal",
+      "internalConsoleOptions": "neverOpen",
+      "env": {
+        "NODE_ENV": "development",
+        "PORT": "3000",
+        "LOG_LEVEL": "debug",
+        "LOG_CONSOLE": "true"
+      },
+      "args": []
+    },
+    {
+      "name": "Start Agent Society (Debug)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/start.js",
+      "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "node",
+      "console": "integratedTerminal",
+      "internalConsoleOptions": "neverOpen",
+      "env": {
+        "NODE_ENV": "development",
+        "PORT": "3000",
+        "LOG_LEVEL": "debug",
+        "LOG_CONSOLE": "true",
+        "DEBUG": "true"
+      },
+      "args": [],
+      "skipFiles": [
+        "<node_internals>/**",
+        "node_modules/**"
+      ]
+    },
+    {
+      "name": "Attach to Running Process",
+      "type": "node",
+      "request": "attach",
+      "port": 9229,
+      "localRoot": "${workspaceFolder}",
+      "remoteRoot": "${workspaceFolder}",
+      "protocol": "inspector",
+      "restart": true,
+      "skipFiles": [
+        "<node_internals>/**",
+        "node_modules/**"
+      ]
+    },
+    {
+      "name": "Run Current Test File",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/.bin/bun",
+      "args": [
+        "test",
+        "${file}"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "internalConsoleOptions": "neverOpen",
+      "skipFiles": [
+        "<node_internals>/**",
+        "node_modules/**"
+      ]
+    }
+  ]
+}

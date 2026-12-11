@@ -1,0 +1,267 @@
+/**
+ * MiniMaxi 多模态服务提供者
+ *
+ * 支持功能：
+ * - 文生图：abab6.5s
+ * - 图生图：abab6.5s
+ * - 文生视频：video-01
+ * - 视频解读：video-01
+ */
+
+/**
+ * 调用 MiniMaxi API 的通用方法
+ * @param {string} url - API 地址
+ * @param {object} body - 请求体
+ * @param {string} apiKey - API 密钥
+ * @param {string} groupId - 群组 ID
+ * @returns {Promise<object>}
+ */
+async function callMiniMaxiAPI(url, body, apiKey, groupId) {
+  const headers = {
+    "Authorization": `Bearer ${apiKey}`,
+    "Content-Type": "application/json"
+  };
+
+  if (groupId) {
+    headers["GroupId"] = groupId;
+  }
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify(body)
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`MiniMaxi API 请求失败: ${response.status} ${response.statusText} - ${errorText}`);
+  }
+
+  return await response.json();
+}
+
+/**
+ * 文生图 (Text-to-Image)
+ * @param {object} params
+ * @param {string} params.prompt - 提示词
+ * @param {string} params.size - 图片尺寸（可选）
+ * @param {string} params.model - 模型名称
+ * @param {string} params.apiKey - API 密钥
+ * @param {string} params.groupId - 群组 ID
+ * @returns {Promise<{imageUrl: string}>}
+ */
+export async function minimaxiTextToImage(params) {
+  const { prompt, size = "1024x1024", model, apiKey, groupId } = params;
+
+  const requestBody = {
+    model: model || "abab6.5s",
+    prompt: prompt,
+    size: size,
+    image_ratio: size
+  };
+
+  const response = await callMiniMaxiAPI(
+    "https://api.minimax.chat/v1/text/generation",
+    requestBody,
+    apiKey,
+    groupId
+  );
+
+  // MiniMaxi 返回格式: { image_url: "..." } 或 { choices: [{ message: { content: "..." } }] }
+  if (response.image_url) {
+    return {
+      imageUrl: response.image_url,
+      success: true
+    };
+  }
+
+  if (response.choices && response.choices.length > 0) {
+    const content = response.choices[0].message.content;
+    // 尝试解析图片 URL
+    const urlMatch = content.match(/(https?:\/\/[^\s]+)/);
+    if (urlMatch) {
+      return {
+        imageUrl: urlMatch[0],
+        success: true
+      };
+    }
+  }
+
+  throw new Error("MiniMaxi 文生图返回数据格式错误");
+}
+
+/**
+ * 图生图 (Image-to-Image)
+ * @param {object} params
+ * @param {string} params.prompt - 提示词
+ * @param {string} params.image - 输入图片 URL 或 base64
+ * @param {string} params.model - 模型名称
+ * @param {string} params.apiKey - API 密钥
+ * @param {string} params.groupId - 群组 ID
+ * @returns {Promise<{imageUrl: string}>}
+ */
+export async function minimaxiImageToImage(params) {
+  const { prompt, image, model, apiKey, groupId } = params;
+
+  const requestBody = {
+    model: model || "abab6.5s",
+    prompt: prompt,
+    image: image,
+    mask: ""  // 可选的遮罩图片
+  };
+
+  const response = await callMiniMaxiAPI(
+    "https://api.minimax.chat/v1/text/image_generation",
+    requestBody,
+    apiKey,
+    groupId
+  );
+
+  if (response.image_url) {
+    return {
+      imageUrl: response.image_url,
+      success: true
+    };
+  }
+
+  throw new Error("MiniMaxi 图生图返回数据格式错误");
+}
+
+/**
+ * 文生视频 (Text-to-Video)
+ * @param {object} params
+ * @param {string} params.prompt - 提示词
+ * @param {number} params.duration - 视频时长（秒）
+ * @param {string} params.model - 模型名称
+ * @param {string} params.apiKey - API 密钥
+ * @param {string} params.groupId - 群组 ID
+ * @returns {Promise<{videoUrl: string, taskId: string}>}
+ */
+export async function minimaxiTextToVideo(params) {
+  const { prompt, duration = 5, model, apiKey, groupId } = params;
+
+  const requestBody = {
+    model: model || "video-01",
+    prompt: prompt,
+    video_duration: duration
+  };
+
+  const response = await callMiniMaxiAPI(
+    "https://api.minimax.chat/v1/video_generation",
+    requestBody,
+    apiKey,
+    groupId
+  );
+
+  // MiniMaxi 可能返回任务 ID（异步生成）
+  if (response.task_id) {
+    return {
+      taskId: response.task_id,
+      status: "processing",
+      message: "视频正在生成中，请稍后查询"
+    };
+  }
+
+  if (response.video_url) {
+    return {
+      videoUrl: response.video_url,
+      success: true
+    };
+  }
+
+  throw new Error("MiniMaxi 文生视频返回数据格式错误");
+}
+
+/**
+ * 图片解读 (Image Understanding)
+ * @param {object} params
+ * @param {string} params.image - 图片 URL 或 base64
+ * @param {string} params.question - 问题（可选）
+ * @param {string} params.model - 模型名称
+ * @param {string} params.apiKey - API 密钥
+ * @param {string} params.groupId - 群组 ID
+ * @returns {Promise<{description: string}>}
+ */
+export async function minimaxiImageUnderstanding(params) {
+  const { image, question = "请描述这张图片的内容", model, apiKey, groupId } = params;
+
+  const requestBody = {
+    model: model || "abab6.5s",
+    messages: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "image_url",
+            image_url: {
+              url: image
+            }
+          },
+          {
+            type: "text",
+            text: question
+          }
+        ]
+      }
+    ]
+  };
+
+  const response = await callMiniMaxiAPI(
+    "https://api.minimax.chat/v1/chat/completions",
+    requestBody,
+    apiKey,
+    groupId
+  );
+
+  if (response.choices && response.choices.length > 0) {
+    return {
+      description: response.choices[0].message.content,
+      success: true
+    };
+  }
+
+  throw new Error("MiniMaxi 图片解读返回数据格式错误");
+}
+
+/**
+ * 视频解读 (Video Understanding)
+ * @param {object} params
+ * @param {string} params.video - 视频 URL 或 base64
+ * @param {string} params.question - 问题（可选）
+ * @param {string} params.model - 模型名称
+ * @param {string} params.apiKey - API 密钥
+ * @param {string} params.groupId - 群组 ID
+ * @returns {Promise<{description: string}>}
+ */
+export async function minimaxiVideoUnderstanding(params) {
+  const { video, question = "请描述这个视频的内容", model, apiKey, groupId } = params;
+
+  const requestBody = {
+    model: model || "video-01",
+    video: video,
+    question: question
+  };
+
+  const response = await callMiniMaxiAPI(
+    "https://api.minimax.chat/v1/video/understanding",
+    requestBody,
+    apiKey,
+    groupId
+  );
+
+  if (response.description) {
+    return {
+      description: response.description,
+      success: true
+    };
+  }
+
+  if (response.choices && response.choices.length > 0) {
+    return {
+      description: response.choices[0].message.content,
+      success: true
+    };
+  }
+
+  throw new Error("MiniMaxi 视频解读返回数据格式错误");
+}

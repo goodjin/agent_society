@@ -1,0 +1,286 @@
+/**
+ * 任务管理 API 处理器
+ * 提供任务列表、详情、重新发送等接口
+ */
+
+export class TaskAPIHandler {
+  constructor(runtime, httpServer) {
+    this.runtime = runtime;
+    this.httpServer = httpServer;
+  }
+
+  /**
+   * 处理 GET /api/tasks 请求
+   */
+  async getTasks(req, res) {
+    try {
+      const tasks = [];
+
+      // 检查 runtime 映射是否存在
+      if (!this.runtime._rootTaskAgentByTaskId) {
+        this.sendJSON(res, {
+          tasks: [],
+          message: "任务映射未初始化"
+        });
+        return;
+      }
+
+      // 从 _rootTaskAgentByTaskId 获取所有任务
+      for (const [taskId, agentInfo] of this.runtime._rootTaskAgentByTaskId.entries()) {
+        const agent = this.runtime._agents.get(agentInfo.id);
+        const taskBrief = agent ? this.runtime._agentTaskBriefs.get(agentInfo.id) : null;
+
+        // 获取任务的工件
+        const artifacts = this.runtime.artifacts ?
+          await this.runtime.artifacts.listArtifacts({ taskId }) : [];
+
+        // 获取任务相关的对话消息数量
+        const messageCount = agent ?
+          this.runtime._conversationManager.getConversationLength(agentInfo.id) : 0;
+
+        // 判断任务状态
+        const orgMeta = this.runtime.org.getAgent(agentInfo.id);
+        const status = orgMeta?.status === 'terminated' ? 'terminated' :
+                       (messageCount > 0 ? 'completed' : 'active');
+
+        // 获取活动时间
+        const lastActivity = this.runtime._agentLastActivityTime.get(agentInfo.id);
+
+        // 获取自定义名称（优先级最高）
+        const customName = this.httpServer ? this.httpServer.getCustomName(agentInfo.id) : null;
+        const agentName = customName || agentInfo.agentName || agent?.agentName || agentInfo.roleName;
+
+        tasks.push({
+          id: taskId,
+          name: taskBrief?.objective || `任务 ${taskId.substring(0, 8)}`,
+          description: taskBrief?.objective || '',
+          objective: taskBrief?.objective,
+          status: status,
+          createdAt: lastActivity || new Date().toISOString(),
+          completedAt: status === 'completed' ? lastActivity : null,
+          agentId: agentInfo.id,
+          agentName: agentName,
+          customName: customName,
+          roleId: agentInfo.roleId,
+          roleName: agentInfo.roleName,
+          artifactsCount: artifacts.length,
+          artifacts: artifacts,
+          messageCount: messageCount,
+          taskBrief: taskBrief
+        });
+      }
+
+      this.sendJSON(res, { tasks });
+    } catch (error) {
+      console.error('获取任务列表失败:', error);
+      this.sendError(res, 500, '获取任务列表失败', error.message);
+    }
+  }
+
+  /**
+   * 处理 GET /api/tasks/:taskId 请求
+   */
+  async getTaskDetail(req, res) {
+    try {
+      const urlParts = req.url.split('/').filter(Boolean);
+      const taskId = urlParts[urlParts.indexOf('tasks') + 1];
+
+      const taskInfo = this.runtime._rootTaskAgentByTaskId.get(taskId);
+
+      if (!taskInfo) {
+        return this.sendError(res, 404, '任务不存在');
+      }
+
+      const agent = this.runtime._agents.get(taskInfo.id);
+      const taskBrief = agent ? this.runtime._agentTaskBriefs.get(taskInfo.id) : null;
+
+      // 获取所有工件
+      const artifacts = this.runtime.artifacts ?
+        await this.runtime.artifacts.listArtifacts({ taskId }) : [];
+
+      // 获取相关消息
+      const messages = agent ?
+        this.runtime._conversationManager.getConversation(taskInfo.id) || [] : [];
+
+      // 获取自定义名称（优先级最高）
+      const customName = this.httpServer ? this.httpServer.getCustomName(taskInfo.id) : null;
+      const agentName = customName || taskInfo.agentName || agent?.agentName || taskInfo.roleName;
+
+      // 获取任务状态（包含 dataDirId）
+      const taskState = this.runtime.taskStateManager?.getTask(taskId);
+
+      this.sendJSON(res, {
+        id: taskId,
+        name: taskBrief?.objective || `任务 ${taskId.substring(0, 8)}`,
+        description: taskBrief?.objective || '',
+        status: agent ? this.runtime.org.getAgent(taskInfo.id)?.status : 'unknown',
+        createdAt: this.runtime._agentLastActivityTime.get(taskInfo.id),
+        agentId: taskInfo.id,
+        agentName: agentName,
+        customName: customName,
+        roleId: taskInfo.roleId,
+        roleName: taskInfo.roleName,
+        taskBrief: taskBrief,
+        artifacts: artifacts,
+        messages: messages,
+        workspacePath: this.runtime._taskWorkspaces.get(taskId) || null,
+        dataDirId: taskState?.dataDirId || null,
+        dataDirPath: taskState?.dataDirPath || null
+      });
+    } catch (error) {
+      console.error('获取任务详情失败:', error);
+      this.sendError(res, 500, '获取任务详情失败', error.message);
+    }
+  }
+
+  /**
+   * 处理 POST /api/tasks/:taskId/resend 请求
+   */
+  async resendTask(req, res) {
+    try {
+      const urlParts = req.url.split('/').filter(Boolean);
+      const taskId = urlParts[urlParts.indexOf('tasks') + 1];
+
+      let body = '';
+      req.on('data', chunk => { body += chunk; });
+      req.on('end', async () => {
+        try {
+          const { additionalPrompt } = JSON.parse(body) || {};
+
+          const taskInfo = this.runtime._rootTaskAgentByTaskId.get(taskId);
+          if (!taskInfo) {
+            return this.sendError(res, 404, '任务不存在');
+          }
+
+          // 构建消息内容
+          let messageContent = `请重新处理以下任务：\n\n`;
+
+          // 添加原始任务信息
+          const taskBrief = this.runtime._agentTaskBriefs.get(taskInfo.id);
+          if (taskBrief) {
+            messageContent += `任务目标：${taskBrief.objective}\n`;
+            if (taskBrief.constraints && taskBrief.constraints.length > 0) {
+              messageContent += `约束条件：\n${taskBrief.constraints.map(c => `- ${c}`).join('\n')}\n`;
+            }
+            messageContent += `\n输入：${taskBrief.inputs || '未指定'}\n`;
+            messageContent += `输出：${taskBrief.outputs || '未指定'}\n`;
+            messageContent += `完成标准：${taskBrief.completion_criteria || '未指定'}\n`;
+          }
+
+          // 添加额外提示词
+          if (additionalPrompt) {
+            messageContent += `\n\n=== 额外要求 ===\n${additionalPrompt}\n`;
+          }
+
+          messageContent += `\n\n请开始处理任务。`;
+
+          // 发送消息给智能体
+          const sendResult = this.runtime.bus.send({
+            to: taskInfo.id,
+            from: 'user',
+            taskId: taskId,
+            payload: {
+              type: 'task_resend',
+              message_type: 'task_assignment',
+              task: messageContent
+            }
+          });
+
+          this.sendJSON(res, {
+            success: true,
+            messageId: sendResult.messageId,
+            message: '任务已重新发送'
+          });
+        } catch (parseError) {
+          console.error('解析请求体失败:', parseError);
+          this.sendError(res, 400, '请求数据格式错误');
+        }
+      });
+    } catch (error) {
+      console.error('重新发送任务失败:', error);
+      this.sendError(res, 500, '重新发送任务失败', error.message);
+    }
+  }
+
+  /**
+   * 处理 POST /api/tasks/:taskId/cancel 请求
+   */
+  async cancelTask(req, res) {
+    try {
+      const urlParts = req.url.split('/').filter(Boolean);
+      const taskId = urlParts[urlParts.indexOf('tasks') + 1];
+
+      const taskInfo = this.runtime._rootTaskAgentByTaskId.get(taskId);
+
+      if (!taskInfo) {
+        return this.sendError(res, 404, '任务不存在');
+      }
+
+      // 终止智能体
+      const result = await this.runtime.terminateAgent(taskInfo.id, 'user', '任务已取消');
+
+      if (result.error) {
+        return this.sendError(res, 500, result.error);
+      }
+
+      this.sendJSON(res, {
+        success: true,
+        message: '任务已取消'
+      });
+    } catch (error) {
+      console.error('取消任务失败:', error);
+      this.sendError(res, 500, '取消任务失败', error.message);
+    }
+  }
+
+  /**
+   * 处理 GET /api/config/datadirs 请求
+   * 获取可用的 dataDir 列表
+   */
+  async getDataDirs(req, res) {
+    try {
+      const dataDirs = this.runtime._getAllDataDirConfigs();
+
+      this.sendJSON(res, {
+        dataDirs: dataDirs.map(d => ({
+          id: d.id,
+          name: d.name,
+          description: d.description,
+          path: d.absolutePath
+        }))
+      });
+    } catch (error) {
+      console.error('获取 dataDir 列表失败:', error);
+      this.sendError(res, 500, '获取 dataDir 列表失败', error.message);
+    }
+  }
+
+  /**
+   * 发送 JSON 响应
+   */
+  sendJSON(res, data) {
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.end(JSON.stringify(data, null, 2));
+  }
+
+  /**
+   * 发送错误响应
+   */
+  sendError(res, statusCode, message, detail = null) {
+    const errorData = {
+      error: message
+    };
+    if (detail) {
+      errorData.detail = detail;
+    }
+
+    res.writeHead(statusCode, {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*'
+    });
+    res.end(JSON.stringify(errorData, null, 2));
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "mission_id": "structured-context-history-v1",
+  "status": "completed",
+  "created_at": "2026-07-04T12:49:59+08:00",
+  "updated_at": "2026-07-04T13:43:27+08:00",
+  "objective": "继续完成结构化上下文记录方案的后续四个阶段：持久化、结构化预算、10-turn 压缩和结构化会话历史 UI。",
+  "source_doc": "docs/features/2026-07-04-structured-context-records-plan.md",
+  "last_specialist": "orchestrate-end-to-end-work",
+  "last_output": "Mission completed: sch-001 structured persistence, sch-002 structured token budget, sch-003 fixed 10-turn range compression, and sch-004 structured history UI all completed with tests and code review passed. Final verification passed for platform structured context tests, web structured history tests, web build, and root type-check.",
+  "last_task_result": {
+    "task_id": "sch-004-structured-history-ui",
+    "status": "completed",
+    "specialist": "task-executor-work",
+    "session_id": "codex-local",
+    "started_at": "2026-07-04T13:24:00+08:00",
+    "completed_at": "2026-07-04T13:36:50+08:00",
+    "evidence": {
+      "files_changed": [
+        "src/platform/services/http/http_server.ts",
+        "web/modern/src/types/index.ts",
+        "web/modern/src/services/api.ts",
+        "web/modern/src/pages/Messages.tsx",
+        "web/modern/src/components/messages/StructuredConversationHistory.tsx",
+        "web/modern/src/components/messages/index.ts",
+        "test/web/structured-history-api.test.js",
+        "test/web/message-artifact-inspector.test.js",
+        ".claude/orchestration/structured-context-history-v1/features.json",
+        ".claude/orchestration/structured-context-history-v1/state.json"
+      ],
+      "description": "实现结构化会话历史 API 和 UI 展示，保留旧 messages 兼容与前端 raw/payload 元数据，覆盖摘要区间、record 卡片操作、对齐规则和长内容滚动。"
+    }
+  }
+}

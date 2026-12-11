@@ -1,0 +1,139 @@
+{
+  "mission_id": "structured-context-history-v1",
+  "mission_description": "完成结构化上下文记录方案阶段 2-5。",
+  "status": "completed",
+  "created_at": "2026-07-04T12:49:59+08:00",
+  "updated_at": "2026-07-04T13:43:27+08:00",
+  "features": [
+    {
+      "id": "sch-001-structured-record-persistence",
+      "description": "结构化记录持久化：保存 ConversationTurn 和 ContextRecord，并兼容旧 messages。",
+      "skillName": "task-executor-work",
+      "delivery_type": "runtime",
+      "task_summary": "让新会话同时保存 messages、turns、records，恢复时优先读取结构化记录，缺失时兼容旧消息。",
+      "preconditions": [],
+      "expectedBehavior": [
+        "新会话处理完成后可以读取 ConversationTurn 和 ContextRecord。",
+        "旧会话缺少结构化记录时仍能按原 messages 加载。",
+        "记录查询支持按 agentId、turnId、kind、taskId、source.type 过滤。",
+        "工具意图和工具结果在内部保持可追踪关系。"
+      ],
+      "verificationSteps": [
+        "运行结构化持久化相关单元测试。",
+        "运行 runtime_llm 结构化上下文测试。",
+        "运行 npm run type-check。"
+      ],
+      "fulfills": ["phase-2"],
+      "test_refs": [
+        "test/platform/structured_conversation_store.test.js",
+        "test/platform/runtime_llm_structured_context.test.js"
+      ],
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "code-review-work PASS after fixing RuntimeLlm LLM-error closed-turn persistence to keep the triggering user ContextRecord even when the failed user message is removed from messages. Verified legacy JSON load, structured record filters, successful and failed RuntimeLlm turn persistence, and type-check. Targeted eslint still reports pre-existing CRLF/style issues in conversation_manager.ts; full lint also fails on existing repo-wide baseline issues.",
+      "status": "completed",
+      "worker_session_ids": [],
+      "plan_doc": "docs/features/2026-07-04-structured-context-records-plan.md",
+      "task_ref": "阶段 2"
+    },
+    {
+      "id": "sch-002-structured-token-budget",
+      "description": "按结构做 token 预算：提交 LLM 前优先保留当前 turn、工具链和任务边界。",
+      "skillName": "task-executor-work",
+      "delivery_type": "runtime",
+      "task_summary": "在 ContextAssembler 前后加入结构化预算策略，避免按扁平消息数量粗暴裁剪。",
+      "preconditions": ["sch-001-structured-record-persistence"],
+      "expectedBehavior": [
+        "长会话下优先保留 system prompt、任务边界、当前 TurnDraft、未完成工具链和最近相关 turn。",
+        "低相关旧 assistant reply 或 reasoning 被优先摘要或移除。",
+        "模型输入仍只使用外层 turn XML，内部保持描述性语言。"
+      ],
+      "verificationSteps": [
+        "运行结构化预算相关单元测试。",
+        "运行 context_assembler 测试。",
+        "运行 npm run type-check。"
+      ],
+      "fulfills": ["phase-3"],
+      "test_refs": [
+        "test/platform/context_budget.test.js",
+        "test/platform/context_assembler.test.js"
+      ],
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "Codex review passed for sch-002. Verified priority budgeting preserves system separation, current input, runtime guardrails, recent tool execution summaries, task/history records, no nested turn XML, and non-mutating original conversations. Added edge coverage for tiny budget, standalone tool result, and task/history retention. Targeted structured context tests, npm run type-check, and git diff --check passed.",
+      "status": "completed",
+      "worker_session_ids": [],
+      "plan_doc": "docs/features/2026-07-04-structured-context-records-plan.md",
+      "task_ref": "阶段 3"
+    },
+    {
+      "id": "sch-003-turn-range-compression",
+      "description": "按 Turn 区间压缩：超过阈值时固定每 10 个已闭合 turn 生成摘要区间。",
+      "skillName": "task-executor-work",
+      "delivery_type": "runtime",
+      "task_summary": "新增 TurnCompressionManager，维护 compressedRanges，用摘要段替代旧 turn 区间，摘要请求不生成业务 turn。",
+      "preconditions": ["sch-002-structured-token-budget"],
+      "expectedBehavior": [
+        "超过阈值时能生成 1-10、11-20 这样的摘要区间。",
+        "当前 TurnDraft 和最近未压缩 turn 不被压缩。",
+        "摘要请求不污染 ConversationTurn sequence。",
+        "原始 turns 和 records 保留，可重新摘要和 UI 展开。"
+      ],
+      "verificationSteps": [
+        "运行 turn 压缩管理器测试。",
+        "运行结构化上下文组装测试。",
+        "运行 npm run type-check。"
+      ],
+      "fulfills": ["phase-4"],
+      "test_refs": [
+        "test/platform/turn_compression_manager.test.js",
+        "test/platform/context_assembler.test.js"
+      ],
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "审查通过。验证固定 10 个已闭合业务 turn 形成 1-10、11-20 区间；摘要调用通过注入 summarizer 内部执行，不走 handleWithLlm/MessageBus，不追加业务 conv 或 ConversationTurn；summary 同时写入 compressionSummaries 和 history_summary，原始 turns/contextRecords 保留；ContextAssembler 仅在模型视图隐藏 covered raw records；补强同一 agent/range 并发去重、summarizer 失败不污染业务 turn、failed/interrupted 计入闭合 turn、多 agent 隔离等边界测试。",
+      "status": "completed",
+      "worker_session_ids": [],
+      "plan_doc": "docs/features/2026-07-04-structured-context-records-plan.md",
+      "task_ref": "阶段 4"
+    },
+    {
+      "id": "sch-004-structured-history-ui",
+      "description": "结构化会话历史 UI：按 turn 和 record 卡片展示历史，支持复制、折叠和查看原始内容。",
+      "skillName": "task-executor-work",
+      "delivery_type": "presentation",
+      "task_summary": "新增或改造会话历史接口和前端组件，将用户/其他智能体输入右对齐，模型/工具/系统/摘要左对齐。",
+      "preconditions": ["sch-003-turn-range-compression"],
+      "expectedBehavior": [
+        "会话历史能按 turn 分组展示。",
+        "每个 ContextRecord 独立卡片展示并使用合适渲染方式。",
+        "卡片有最大高度和内部滚动，右上角有复制、展开收起、查看原始内容。",
+        "压缩摘要区间以独立摘要框展示，并可追溯原始 turn 区间。"
+      ],
+      "verificationSteps": [
+        "运行会话历史 UI 相关测试。",
+        "运行前端类型检查或构建。",
+        "必要时用浏览器验证核心交互。"
+      ],
+      "fulfills": ["phase-5"],
+      "test_refs": [
+        "web/modern/src/components/StructuredConversationHistory.test.tsx",
+        "test/web/structured-history-api.test.js"
+      ],
+      "test_status": "passed",
+      "audit_status": "passed",
+      "audit_notes": "code-review-work PASS after fixing structured inspector sanitization: /api/messages?view=structured keeps legacy messages and returns persisted turns/records/compressionSummaries, while payload/raw/metadata/references now reuse inspector sanitization and redact artifact bodies plus apiKey/token/secret-style fields. Frontend getStructured keeps getAll untouched and preserves safe payload/metadata/references; UI groups by turn, renders summary range blocks, exposes copy/collapse/raw actions, bounds long content, and follows user_input/agent_input right vs model/tool/system/history left alignment. Verified with bun test test/web/structured-history-api.test.js test/web/message-artifact-inspector.test.js, npm --prefix web/modern run type-check, and npm --prefix web/modern run build.",
+      "status": "completed",
+      "worker_session_ids": [],
+      "plan_doc": "docs/features/2026-07-04-structured-context-records-plan.md",
+      "task_ref": "阶段 5"
+    }
+  ],
+  "gates": {
+    "coverage": "passed",
+    "implementation": "passed",
+    "test": "passed",
+    "review": "passed",
+    "archive": "passed"
+  }
+}

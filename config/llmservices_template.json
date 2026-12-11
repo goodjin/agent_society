@@ -1,0 +1,98 @@
+{
+  "version": "1.0",
+  "description": "LLM服务配置文件模板 - 不要直接修改此文件，请在 ~/.agent-society/llm_services.json 中配置",
+  "services": [
+    {
+      "id": "codex-cli-local",
+      "name": "Codex CLI（本机登录）",
+      "transport": "codex-app-server",
+      "weight": 0,
+      "executable": "codex",
+      "args": [
+        "app-server",
+        "--listen",
+        "stdio://"
+      ],
+      "model": "",
+      "sandbox": "workspace-write",
+      "approvalPolicy": "never",
+      "fallbackServiceId": "text-model",
+      "capabilityTags": [
+        "编程",
+        "工具调用",
+        "本机登录"
+      ],
+      "capabilities": {
+        "input": [
+          "text",
+          "vision",
+          "file"
+        ],
+        "output": [
+          "text",
+          "tool_calling"
+        ]
+      },
+      "description": "复用本机 codex login 的常驻 app-server；不在此文件保存认证数据。"
+    },
+    {
+      "id": "grok-cli-local",
+      "name": "Grok CLI（本机登录）",
+      "transport": "grok-acp",
+      "weight": 0,
+      "executable": "grok",
+      "args": [
+        "--no-auto-update",
+        "agent",
+        "stdio"
+      ],
+      "model": "",
+      "fallbackServiceId": "text-model",
+      "capabilityTags": [
+        "编程",
+        "工具调用",
+        "本机登录"
+      ],
+      "capabilities": {
+        "input": [
+          "text",
+          "vision",
+          "file"
+        ],
+        "output": [
+          "text",
+          "tool_calling"
+        ]
+      },
+      "description": "复用本机 grok login 的常驻 ACP 会话；不在此文件保存认证数据。"
+    },
+    {
+      "id": "claude-cli-local",
+      "name": "Claude Code CLI（本机登录）",
+      "transport": "claude-acp",
+      "weight": 0,
+      "executable": "claude-agent-acp",
+      "args": [],
+      "model": "",
+      "approvalPolicy": "never",
+      "fallbackServiceId": "text-model",
+      "capabilityTags": [
+        "编程",
+        "工具调用",
+        "本机登录"
+      ],
+      "capabilities": {
+        "input": [
+          "text",
+          "vision",
+          "file"
+        ],
+        "output": [
+          "text",
+          "tool_calling"
+        ]
+      },
+      "description": "通过官方 ACP 适配器 claude-agent-acp（npm i -g @agentclientprotocol/claude-agent-acp）复用本机 claude 登录态的常驻会话；不在此文件保存认证数据。"
+    }
+  ]
+}
